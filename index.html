@@ -194,6 +194,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
   <button id="btn-backup" type="button" onclick="fazerBackup()" title="Baixar uma cópia de todos os dados">⬇ Backup</button>
   <button id="btn-sair" type="button" onclick="sairDoSistema()">Sair</button>
 </div>
+<div id="aviso-clinovo" style="display:none;background:#FFF4CC;border-bottom:1px solid #E8C547;color:#5C4A00;padding:10px 18px;font-size:14px;align-items:center;gap:10px;flex-wrap:wrap">
+  <span id="aviso-clinovo-txt" style="flex:1;min-width:200px"></span>
+  <a href="operacao.html" target="_blank" rel="noopener" style="background:#5C4A00;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:700;white-space:nowrap">Ver e aprovar</a>
+</div>
 
 <div class="nav">
   <div class="tab on" data-tab="clientes"><span>👥</span>Clientes</div>
@@ -1534,6 +1538,8 @@ function carregar() {
       D.clientes = snapToArray(snap.val());
       renderClis(); popSelCli(); pronto(); agendarSyncOp();
     }, erroLeitura('clientes'));
+    // Aviso de clientes novos cadastrados pelo app (vendedor/entregador) aguardando aprovação
+    db.ref(OP_HIST+'/clinovo').on('value', function(snap){ avisoClientesNovos(snap.val()||{}); }, function(e){ console.warn('clinovo', e); });
     db.ref('entregas').on('value', function(snap) {
       D.entregas = snapToArray(snap.val());
       var abaAtiva = document.querySelector('.tab.on');
@@ -7528,6 +7534,19 @@ function montarOpDetalhe(todos){
     lista[k]=o; });
   return lista;
 }
+
+// Faixa no topo: clientes novos do app esperando aprovação na tela Fechamento do app
+function avisoClientesNovos(v){
+  var pend=Object.keys(v).map(function(k){ return v[k]; }).filter(function(c){ return c && !c.decisao; })
+    .sort(function(a,b){ return (a.tsLocal||0)-(b.tsLocal||0); });
+  var box=document.getElementById('aviso-clinovo'); if(!box) return;
+  if(!pend.length){ box.style.display='none'; return; }
+  var nomes=pend.map(function(c){ return (c.fantasia||c.nome||'')+(c.porNome?' (por '+c.porNome+')':''); });
+  var esc2=function(t){ return String(t).replace(/[&<>"]/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); };
+  document.getElementById('aviso-clinovo-txt').innerHTML='🔔 <b>'+pend.length+(pend.length>1?' clientes novos aguardando':' cliente novo aguardando')+' aprovação:</b> '+esc2(nomes.slice(0,4).join(', '))+(nomes.length>4?' e mais '+(nomes.length-4):'');
+  box.style.display='flex';
+}
+
 // Mantém atualizados, para o app da operação: a lista de clientes (op_clientes)
 // e o histórico de compras de cada cliente (op_hist), usado pelo Vendedor.
 // Só grava quando algo mudou. Não altera clientes nem entregas.

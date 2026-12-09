@@ -242,7 +242,7 @@ var FORMAS_RECEB = [['vista','Dinheiro'],['pix','PIX']]; // quantos dias para tr
 // ---------- estado ----------
 var U = {email:'', nome:'', papel:'', ent:''};
 var CLI = [], MOV = [], CORR = {}, IMP = {};
-var CLI_OFICIAL = [], CLINOVO = {}, CLI_FULL = {}, ENC = {};
+var CLI_OFICIAL = [], CLINOVO = {}, CLI_FULL = {}, ENC = {}, CLI_DET = {};
 var gerDiaAuto = true, movCarregado = false, encCarregado = false;
 var DECISOES = [['aceito','Aceito / justificado'],['erro','Erro de lançamento (corrigido)'],['descontar','Descontar do responsável'],['investigar','Em investigação']];
 function nomeDecisao(k){ var d=DECISOES.find(function(x){return x[0]===k;}); return d?d[1]:k; }
@@ -294,7 +294,7 @@ function comFila(lista){
   return lista;
 }
 // Cópias locais para abrir sem internet (sem as assinaturas, para ocupar pouco espaço)
-var LOCAL_CLI='lk_op_cli', LOCAL_MOV='lk_op_mov_'+OP, LOCAL_NOVO='lk_op_novo_'+OP, LOCAL_PED='lk_op_ped_'+OP, LOCAL_HIST='lk_op_hist';
+var LOCAL_CLI='lk_op_cli', LOCAL_MOV='lk_op_mov_'+OP, LOCAL_NOVO='lk_op_novo_'+OP, LOCAL_PED='lk_op_ped_'+OP, LOCAL_HIST='lk_op_hist', LOCAL_DET='lk_op_det';
 function guardarLocal(chave, valor){ try{ localStorage.setItem(chave, JSON.stringify(valor)); }catch(e){} }
 function lerLocal(chave){ try{ return JSON.parse(localStorage.getItem(chave)||'null'); }catch(e){ return null; } }
 function enviar(path, obj){
@@ -1006,7 +1006,9 @@ function telaVClientes(){
     var peds=Object.keys(PEDIDOS).map(function(k){return PEDIDOS[k];}).filter(function(p){ return String(p.cliId)===String(c.id); }).sort(function(a,b){ return (b.tsLocal||0)-(a.tsLocal||0); });
     return '<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-weight:800">'+esc(nomeCli(c))+(c.novo?' <span class="badge b-y">novo</span>':'')+(o.status?' <span class="badge b-r">'+esc(o.status)+'</span>':'')+'</div>'+
       (c.fantasia&&c.nome&&c.nome!==c.fantasia?'<div class="s muted">'+esc(c.nome)+'</div>':'')+'</div>'+
-      '<button class="btn btn-g btn-sm vc-ped" data-k="'+esc(c._key)+'">Pedido</button></div>'+
+      '<div style="display:flex;gap:6px">'+(!c.novo && !c._novoKey?'<button class="btn btn-o btn-sm vc-edit" data-k="'+esc(c._key)+'">Editar</button>':'')+'<button class="btn btn-g btn-sm vc-ped" data-k="'+esc(c._key)+'">Pedido</button></div></div>'+
+      (CLI_DET[c._key]&&CLI_DET[c._key].resp?'<div class="s" style="margin-top:4px">Responsável: '+esc(CLI_DET[c._key].resp)+'</div>':'')+
+      (CLI_DET[c._key]&&CLI_DET[c._key].obs?'<div class="s muted" style="margin-top:2px">Obs.: '+esc(CLI_DET[c._key].obs)+'</div>':'')+
       (end?'<div class="s" style="margin-top:4px">📍 '+esc(end)+'</div>':'')+
       '<div class="s">'+(seg?esc(NOMES_SEG[seg]||seg):'')+(wl?(seg?' · ':'')+'<a href="'+wl+'" target="_blank" style="color:var(--g);font-weight:700">WhatsApp '+esc(wh)+'</a>':'')+'</div>'+
       (hs?'<div class="s" style="margin-top:6px;color:#555">Última compra: <b>'+fdata(hs.ult)+'</b> · Média <b>'+hs.med+'</b> un/entrega · '+hs.n90+' entrega(s) em 90 dias</div>'+
@@ -1018,7 +1020,73 @@ function telaVClientes(){
   $('conteudo').innerHTML=h;
   var b=$('vc-busca'); b.oninput=function(){ vBusca=this.value; var pos=this.selectionStart; telaVClientes(); var nb=$('vc-busca'); nb.focus(); try{ nb.setSelectionRange(pos,pos); }catch(e){} };
   $('vc-novo').onclick=abrirNovoCliente;
+  document.querySelectorAll('.vc-edit').forEach(function(x){ x.onclick=function(){ abrirEditarCliente(x.getAttribute('data-k')); }; });
   document.querySelectorAll('.vc-ped').forEach(function(x){ x.onclick=function(){ pedCli=CLI.find(function(c){ return c._key===x.getAttribute('data-k'); }); aba='vpedido'; montarNav(); render(); window.scrollTo(0,0); }; });
+}
+
+
+// ---------- Editar cliente (Vendedor) ----------
+// Grava direto no cadastro do sistema (clientes) e nas listas dos celulares
+// (op_clientes e op_clidet). As regras do Firebase só deixam o Vendedor mudar
+// estes campos: nome fantasia, endereço, WhatsApp, responsável, segmento e observação.
+function abrirEditarCliente(key){
+  var o=CLI_OFICIAL.find(function(x){ return x._key===key; }); if(!o) return toast('Cliente não encontrado');
+  var d=CLI_DET[key]||{};
+  var segAtual=d.seg||'';
+  if(!segAtual && o.seg) segAtual=NOMES_SEG[o.seg]?o.seg:'outro';
+  var segOutAtual=d.segOutro||(segAtual==='outro' && !NOMES_SEG[o.seg]?o.seg:'')||'';
+  var semEnd=!d.end && o.endereco;
+  var v=function(x){ return esc(x||''); };
+  var h='<h3>Editar cliente</h3><p class="muted" style="margin-bottom:12px">'+esc(o.nome)+(o.doc?' · '+fmtDoc(o.doc):'')+'<br>A alteração vale na hora, no sistema e nos celulares. Preços, CNPJ e razão social só a gerência muda.</p>'+
+    '<div class="field"><label>Nome fantasia</label><input class="inp" id="ec-fant" value="'+v(o.fantasia)+'"></div>'+
+    (semEnd?'<div class="alert a-y">Endereço atual: '+esc(o.endereco)+'<br>Preencha os campos abaixo só se for mudar.</div>':'')+
+    '<div class="field"><label>CEP</label><div class="row"><input class="inp" id="ec-cep" inputmode="numeric" value="'+v(d.cep)+'" style="flex:2"><button class="btn btn-o btn-sm" id="ec-bcep" style="flex:1">Buscar CEP</button></div></div>'+
+    '<div class="field"><label>Endereço</label><input class="inp" id="ec-end" value="'+v(d.end)+'"></div>'+
+    '<div class="row"><div class="field"><label>Número</label><input class="inp" id="ec-num" value="'+v(d.num)+'"></div><div class="field"><label>Complemento</label><input class="inp" id="ec-comp" value="'+v(d.comp)+'"></div></div>'+
+    '<div class="field"><label>Bairro</label><input class="inp" id="ec-bairro" value="'+v(o.bairro)+'"></div>'+
+    '<div class="row"><div class="field" style="flex:3"><label>Cidade</label><input class="inp" id="ec-cidade" value="'+v(d.cidade)+'"></div><div class="field" style="flex:1"><label>UF</label><input class="inp" id="ec-uf" maxlength="2" value="'+v(d.uf)+'"></div></div>'+
+    '<div class="field"><label>WhatsApp</label><input class="inp" id="ec-whats" inputmode="tel" value="'+v(o.whats)+'"></div>'+
+    '<div class="field"><label>Responsável</label><input class="inp" id="ec-resp" value="'+v(d.resp)+'"></div>'+
+    '<div class="field"><label>Segmento</label><select class="inp" id="ec-seg"><option value="">Selecione…</option>'+SEGMENTOS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===segAtual?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></div>'+
+    '<div class="field'+(segAtual==='outro'?'':' hidden')+'" id="ec-segout-w"><label>Qual segmento?</label><input class="inp" id="ec-segout" value="'+v(segOutAtual)+'"></div>'+
+    '<div class="field"><label>Observação</label><textarea class="inp" id="ec-obs" rows="3">'+v(d.obs)+'</textarea></div>'+
+    '<div class="row" style="margin-top:6px"><button class="btn btn-o" onclick="fecharModal()">Cancelar</button><button class="btn btn-g" id="ec-ok">Salvar</button></div>';
+  abrirModal(h);
+  $('ec-whats').oninput=function(){ this.value=fmtFone(this.value); };
+  $('ec-seg').onchange=function(){ $('ec-segout-w').classList.toggle('hidden', this.value!=='outro'); };
+  $('ec-bcep').onclick=function(){
+    var c=soDig($('ec-cep').value), b=this; if(c.length!==8) return toast('CEP precisa de 8 números');
+    if(!navigator.onLine) return toast('Sem internet: preencha o endereço à mão');
+    b.disabled=true;
+    buscarJson('https://brasilapi.com.br/api/cep/v1/'+c).then(function(j){ b.disabled=false; if(j._404) return toast('CEP não encontrado');
+      if(j.street) $('ec-end').value=j.street; if(j.neighborhood) $('ec-bairro').value=j.neighborhood; $('ec-cidade').value=j.city||''; $('ec-uf').value=j.state||''; $('ec-num').focus();
+    }).catch(function(){ b.disabled=false; toast('A busca do CEP não respondeu. Preencha à mão.'); });
+  };
+  $('ec-ok').onclick=function(){
+    if(!navigator.onLine) return toast('Sem internet. Para editar o cliente, o celular precisa estar conectado.',5000);
+    var g=function(id){ return $(id).value.trim(); };
+    var seg=$('ec-seg').value, segOut=seg==='outro'?g('ec-segout'):'';
+    if(seg==='outro' && !segOut) return toast('Digite o segmento');
+    var wz=g('ec-whats'); if(wz && soDig(wz).length<10) return toast('Informe o WhatsApp com DDD');
+    var cepD=soDig(g('ec-cep')); if(cepD && cepD.length!==8) return toast('CEP precisa de 8 números');
+    var n={fantasia:g('ec-fant'), whats:wz, resp:g('ec-resp'), obs:g('ec-obs'), seg:seg, segOutro:segOut, bairro:g('ec-bairro')};
+    // Endereço: só muda se algum campo de endereço foi preenchido (cadastros antigos sem campos separados)
+    var temEnd=['ec-cep','ec-end','ec-num','ec-comp','ec-cidade','ec-uf'].some(function(id){ return g(id); });
+    if(temEnd || !semEnd){ n.end=g('ec-end'); n.num=g('ec-num'); n.comp=g('ec-comp'); n.cidade=g('ec-cidade'); n.uf=g('ec-uf').toUpperCase(); n.cep=cepD?cepD.replace(/^(\d{5})(\d{3})$/,'$1-$2'):''; }
+    var up={}, nul=function(x){ return x===''?null:x; };
+    Object.keys(n).forEach(function(f){ up['clientes/'+key+'/'+f]=n[f]; }); // vazio fica "", como o sistema grava
+    up['clientes/'+key+'/editadoPor']=U.email; up['clientes/'+key+'/editadoEm']=TS;
+    // listas dos celulares
+    ['resp','obs','seg','segOutro','end','num','comp','cidade','uf','cep'].forEach(function(f){ if(f in n) up['op_clidet/'+key+'/'+f]=nul(n[f]); });
+    up['op_clientes/'+key+'/fantasia']=nul(n.fantasia);
+    up['op_clientes/'+key+'/bairro']=nul(n.bairro);
+    up['op_clientes/'+key+'/whats']=nul(n.whats);
+    up['op_clientes/'+key+'/seg']=nul(seg==='outro'?(segOut||'outro'):seg);
+    if('end' in n) up['op_clientes/'+key+'/endereco']=nul([[n.end,n.num].filter(Boolean).join(', '), n.comp, n.bairro, [n.cidade,n.uf].filter(Boolean).join('/'), n.cep?'CEP '+n.cep:''].filter(Boolean).join(' - '));
+    var b=this; b.disabled=true;
+    db.ref().update(up).then(function(){ fecharModal(); toast('Cliente atualizado ✓'); })
+      .catch(function(e){ b.disabled=false; toast('Não consegui salvar: '+(e.message||e),6000); });
+  };
 }
 
 // ---------- Novo pedido ----------
@@ -1406,7 +1474,20 @@ function montarOpClientes(todos){
     lista[k]=o; });
   return lista;
 }
+// Dados do cadastro que só o Vendedor (e a gerência) leem (op_clidet):
+// responsável, observação e o endereço em campos separados, para editar.
+// Mesmo código no app e no sistema, para os dois gravarem exatamente igual.
+function montarOpDetalhe(todos){
+  var lista={};
+  Object.keys(todos||{}).forEach(function(k){ var c=todos[k]; if(!c || c.id==null) return; var o={};
+    ['resp','obs','end','num','comp','cidade','uf','cep','seg','segOutro'].forEach(function(f){ if(c[f]) o[f]=String(c[f]); });
+    lista[k]=o; });
+  return lista;
+}
+var ultimaSyncDet='';
 function sincronizarClientes(todos){
+  var det=montarOpDetalhe(todos), jd=JSON.stringify(det);
+  if(jd!==ultimaSyncDet){ ultimaSyncDet=jd; db.ref('op_clidet').set(det).catch(function(e){ console.warn('op_clidet', e); }); }
   var lista=montarOpClientes(todos);
   var j=JSON.stringify(lista); if(j===ultimaSync) return; ultimaSync=j;
   db.ref('op_clientes').set(lista).catch(function(e){ toast('Não consegui atualizar a lista de clientes: '+(e.message||e),5000); });
@@ -1441,6 +1522,8 @@ function iniciar(){
   if(U.papel==='vendedor'){
     HIST=lerLocal(LOCAL_HIST)||{};
     db.ref('op_hist').on('value', function(s){ HIST=s.val()||{}; guardarLocal(LOCAL_HIST, HIST); renderAoMudar(); });
+    CLI_DET=lerLocal(LOCAL_DET)||{};
+    db.ref('op_clidet').on('value', function(s){ CLI_DET=s.val()||{}; guardarLocal(LOCAL_DET, CLI_DET); renderAoMudar(); }, function(e){ console.warn('op_clidet', e); });
   } else {
     db.ref(OP+'/corr').on('value', function(s){ CORR=s.val()||{}; renderAoMudar(); });
     db.ref(OP+'/encerrados').on('value', function(s){ ENC=s.val()||{}; encCarregado=true; renderAoMudar(); });

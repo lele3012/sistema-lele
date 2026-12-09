@@ -7518,6 +7518,16 @@ function montarOpClientes(todos){
   return lista;
 }
 
+// Dados do cadastro que só o Vendedor (e a gerência) leem (op_clidet):
+// responsável, observação e o endereço em campos separados, para editar.
+// Mesmo código no app e no sistema, para os dois gravarem exatamente igual.
+function montarOpDetalhe(todos){
+  var lista={};
+  Object.keys(todos||{}).forEach(function(k){ var c=todos[k]; if(!c || c.id==null) return; var o={};
+    ['resp','obs','end','num','comp','cidade','uf','cep','seg','segOutro'].forEach(function(f){ if(c[f]) o[f]=String(c[f]); });
+    lista[k]=o; });
+  return lista;
+}
 // Mantém atualizados, para o app da operação: a lista de clientes (op_clientes)
 // e o histórico de compras de cada cliente (op_hist), usado pelo Vendedor.
 // Só grava quando algo mudou. Não altera clientes nem entregas.
@@ -7531,6 +7541,7 @@ function opSincronizarApp(){
   if(!D.clientes || !D.clientes.length) return;
   var todos={}; D.clientes.forEach(function(c){ if(c._key) todos[c._key]=c; });
   opGravarSeMudou('op_clientes', montarOpClientes(todos)).catch(function(e){ console.warn('op_clientes', e); });
+  opGravarSeMudou('op_clidet', montarOpDetalhe(todos)).catch(function(e){ console.warn('op_clidet', e); });
   var porCli={}, lim=(function(){ var x=new Date(); x.setDate(x.getDate()-90); return isoLocal(x); })();
   (D.entregas||[]).forEach(function(e){ if(e.clienteId==null || !e.data) return; (porCli[e.clienteId]=porCli[e.clienteId]||[]).push(e); });
   var hist={};

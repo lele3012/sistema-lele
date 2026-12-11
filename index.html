@@ -202,6 +202,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
 <div class="nav">
   <div class="tab on" data-tab="clientes"><span>👥</span>Clientes</div>
   <div class="tab" data-tab="entrega"><span>🚚</span>Entrega</div>
+  <div class="tab" data-tab="saldos"><span>📦</span>Saldos NF</div>
   <div class="tab" data-tab="cobrancas"><span>🔔</span>Cobranças</div>
   <div class="tab" data-tab="caixa"><span>💵</span>Caixa</div>
   <div class="tab" data-tab="producao"><span>🏭</span>Produção</div>
@@ -293,8 +294,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
         <option value="boleto7">Boleto 7 dias</option>
         <option value="vista">À vista</option>
         <option value="pix">PIX</option>
+        <option value="saldo">📦 Abater do saldo da NF</option>
       </select>
     </div>
+    <div id="e-saldo-box" style="display:none;margin-bottom:10px"></div>
     <div id="e-resumo" style="display:none">
       <div class="div"></div>
       <div class="rg">
@@ -307,6 +310,37 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
 
   <button class="btn btn-g" id="btn-salvar-ent">✅ Salvar entrega</button>
   <button class="btn btn-o" id="btn-limpar-ent" style="margin-top:6px">🗑 Limpar</button>
+</div>
+
+<!-- SALDOS DE NF (nota de entrada consumida nas entregas) -->
+<div class="pnl" id="pnl-saldos">
+  <div class="stitle" style="margin-top:0">📦 Clientes com saldo de NF</div>
+  <div class="alert alert-i" style="margin-bottom:12px">Para clientes que compram uma nota de entrada (ex: 200 sanduíches) e vão consumindo nas entregas. Na entrega, use a forma de pagamento <b>📦 Abater do saldo da NF</b>: o que for entregue e os sanduíches deixados na troca saem do saldo, e a entrega não vira cobrança (quem é cobrada é a nota).</div>
+  <div id="lista-saldos"></div>
+  <div class="stitle" id="sn-form-titulo">Nova NF de entrada</div>
+  <div class="card" id="sn-form-card">
+    <div class="field" style="position:relative">
+      <label>Cliente</label>
+      <input type="text" class="inp" id="sn-cli-busca" placeholder="Buscar cliente..." autocomplete="off">
+      <select class="inp" id="sn-cli" style="display:none"><option value="">Selecione...</option></select>
+      <div id="sn-cli-drop" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #ddd;border-radius:8px;max-height:220px;overflow-y:auto;z-index:20;box-shadow:0 4px 12px rgba(0,0,0,.1)"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Nº da NF</label><input type="text" class="inp" id="sn-nf" placeholder="Ex: 1234"></div>
+      <div class="field"><label>Data da nota</label><input type="date" class="inp" id="sn-data"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Quantidade (unidades)</label><input type="number" min="1" class="inp" id="sn-qtd" placeholder="200"></div>
+      <div class="field"><label>Valor da nota (R$)</label><input type="number" step="0.01" min="0" class="inp" id="sn-valor" placeholder="0,00"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Vencimento do pagamento</label><input type="date" class="inp" id="sn-venc"></div>
+      <div class="field"><label>Recebido em (se já pagou)</label><input type="date" class="inp" id="sn-pgdata"></div>
+    </div>
+    <div class="field"><label>Observação</label><input type="text" class="inp" id="sn-obs" placeholder="Ex: saldo trazido da planilha"></div>
+    <button class="btn btn-g" id="btn-salvar-sn">✅ Salvar NF de entrada</button>
+    <button class="btn btn-o" id="btn-cancelar-sn" style="display:none;margin-top:6px">Cancelar edição</button>
+  </div>
 </div>
 
 <!-- COBRANCAS -->
@@ -1360,7 +1394,7 @@ var EMAILS_AUTORIZADOS = [
 // (clientes/entregas/caixas/producao) e cada salvamento grava so o registro
 // que mudou -- isso evita que dois usuarios ao mesmo tempo apaguem a
 // alteracao um do outro (o que acontecia quando tudo era salvo junto em 'dados').
-var D = {clientes:[], entregas:[], caixas:[], producao:[], insumos:[], fichas:[], notasFiscais:[], boletos:[], recorrentes:[], fornecedores:[], despesasGerais:[]};
+var D = {clientes:[], entregas:[], caixas:[], producao:[], insumos:[], fichas:[], notasFiscais:[], boletos:[], recorrentes:[], fornecedores:[], despesasGerais:[], saldosNF:[]};
 var editIdx = null;
 var editEntregaKey = null;
 var baixaEntregaId = null;
@@ -1533,10 +1567,20 @@ function carregar() {
       if(t && t.getAttribute('data-tab')==='financeiro') { renderDespesasGerais(); renderFinDash(); }
       pronto();
     }, erroLeitura('despesasGerais'));
+    // Saldos de NF: fica fora da contagem de carregamento, assim um problema de permissão aqui não trava o sistema
+    db.ref('saldosNF').on('value', function(snap) {
+      D.saldosNF = snapToArray(snap.val());
+      snAtualizarTela();
+      var t = document.querySelector('.tab.on');
+      if(t && t.getAttribute('data-tab')==='financeiro') { renderFluxo(); renderSemana(); }
+    }, function(err) {
+      console.error('Erro ao ler "saldosNF":', err);
+      toast('Não consegui ler os Saldos de NF. Se o erro for de permissão, as Regras do Firebase precisam liberar "saldosNF".', 6000);
+    });
 
     db.ref('clientes').on('value', function(snap) {
       D.clientes = snapToArray(snap.val());
-      renderClis(); popSelCli(); pronto(); agendarSyncOp();
+      renderClis(); popSelCli(); snAtualizarTela(); pronto(); agendarSyncOp();
     }, erroLeitura('clientes'));
     // Aviso de clientes novos cadastrados pelo app (vendedor/entregador) aguardando aprovação
     db.ref(OP_HIST+'/clinovo').on('value', function(snap){ avisoClientesNovos(snap.val()||{}); }, function(e){ console.warn('clinovo', e); });
@@ -1547,6 +1591,7 @@ function carregar() {
       if(id==='cobrancas') renderCob();
       if(id==='historico') renderHist();
       if(id==='financeiro') { renderFluxo(); renderSemana(); }
+      snAtualizarTela();
       pronto(); agendarSyncOp();
     }, erroLeitura('entregas'));
     db.ref('caixas').on('value', function(snap) {
@@ -1597,6 +1642,7 @@ document.querySelectorAll('.tab').forEach(function(t) {
     if(id==='entrega'||id==='relatorio'||id==='historico') popSelCli();
     if(id==='historico') renderHist();
     if(id==='cobrancas') renderCob();
+    if(id==='saldos') { popSelCli(); renderSaldos(); }
     if(id==='producao') renderProd();
     if(id==='dashboard') renderDash();
     if(id==='operacao') opAbrirAba();
@@ -1704,7 +1750,7 @@ function renderClis() {
   el.innerHTML = filtrados.map(function(o) {
     var c = o.c, i = o.i;
     var ini = (c.fantasia||c.nome||'?').charAt(0).toUpperCase();
-    var pgtos = {prazo:'A prazo', boleto7:'Boleto 7 dias', vista:'A vista', pix:'PIX'};
+    var pgtos = {prazo:'A prazo', boleto7:'Boleto 7 dias', vista:'A vista', pix:'PIX',saldo:'Saldo NF'};
     var custom = c.precos && Object.values(c.precos).some(function(v){return v;}) ? ' | Preco personalizado' : '';
     var stBadge = c.status==='inativo' ? ' <span class="badge badge-r">Inativo</span>' : (c.status==='suspenso' ? ' <span class="badge badge-y">Suspenso</span>' : '');
     return '<div class="cli" data-idx="'+i+'"><div class="cli-av">'+ini+'</div><div class="cli-info"><div class="cli-nome">'+(c.fantasia||c.nome)+stBadge+'</div><div class="cli-det">'+(pgtos[c.pgto]||'')+(c.bairro?' | '+c.bairro:'')+(c.cnpj?' | '+c.cnpj:'')+custom+'</div></div><div style="color:#888;font-size:18px">›</div></div>';
@@ -1715,7 +1761,7 @@ function renderClis() {
 }
 
 function popSelCli() {
-  var ids = ['e-cli','rel-cli'];
+  var ids = ['e-cli','rel-cli','sn-cli'];
   ids.forEach(function(id) {
     var sel = document.getElementById(id);
     if(!sel) return;
@@ -2081,7 +2127,7 @@ function calcResumo() {
   if(totalUn>0||trocaVal>0||bonifUn>0) {
     el.style.display='block';
     document.getElementById('r-un').textContent = totalUn+' un';
-    document.getElementById('r-val').textContent = fmt(totalVal-trocaVal);
+    document.getElementById('r-val').textContent = fmt(document.getElementById('e-pgto').value==='saldo' ? totalVal+trocaVal : totalVal-trocaVal);
     var bonifBox = document.getElementById('r-bonif-box');
     if(bonifUn>0) {
       bonifBox.style.display='block';
@@ -2089,6 +2135,7 @@ function calcResumo() {
       document.getElementById('r-bonif-val').textContent = fmt(bonifVal);
     } else { bonifBox.style.display='none'; }
   } else { el.style.display='none'; }
+  snAtualizarBoxEntrega();
 }
 
 document.getElementById('e-cli').addEventListener('change', function() {
@@ -2176,12 +2223,18 @@ document.getElementById('btn-salvar-ent').addEventListener('click', function() {
     var q = parseInt(document.getElementById('q-t-'+k).value)||0;
     if(q>0) { trocas[k]=q; trocaVal += q*getPreco(parseInt(cliId),k); }
   });
+  if(document.getElementById('e-pgto').value==='saldo') {
+    var _sn = snSaldo(cliId, editEntregaKey);
+    if(!_sn.notas) { toast('Este cliente não tem NF de entrada. Cadastre na aba 📦 Saldos NF ou escolha outra forma de pagamento.', 5000); return; }
+    var _un = snSomaObj(prods) + (SN_TROCA_ABATE ? snSomaObj(trocas) : 0);
+    if(_sn.saldo-_un<0 && !confirm('O saldo de '+snNomeCli(cliId)+' é '+_sn.saldo+' un e esta entrega abate '+_un+' un.\nO saldo vai ficar negativo ('+(_sn.saldo-_un)+').\n\nSalvar mesmo assim?')) return;
+  }
   var ent = {
     id: editEntregaKey ? document.getElementById('btn-salvar-ent').getAttribute('data-orig-id')*1 : Date.now(),
     clienteId:parseInt(cliId), data:data,
     boleto:document.getElementById('e-bol').value.trim(),
     produtos:prods, trocas:trocas, bonificacao:bonificacao, precosUsados:precosUsados, pagamento:document.getElementById('e-pgto').value,
-    valorTotal:totalVal-trocaVal, valorTroca:trocaVal,
+    valorTotal: document.getElementById('e-pgto').value==='saldo' ? totalVal+trocaVal : totalVal-trocaVal, valorTroca:trocaVal,
     pago: editEntregaKey ? (document.getElementById('btn-salvar-ent').getAttribute('data-orig-pago')==='1') : false
   };
   if(editEntregaKey) {
@@ -2195,6 +2248,7 @@ document.getElementById('btn-salvar-ent').addEventListener('click', function() {
     toast('Entrega salva!');
   }
   limparEnt();
+  if(ent.pagamento==='saldo') toast('Entrega salva! Saldo de '+snNomeCli(ent.clienteId)+': '+snSaldo(ent.clienteId).saldo+' un', 4500);
 });
 
 document.getElementById('btn-limpar-ent').addEventListener('click', limparEnt);
@@ -2211,6 +2265,9 @@ function limparEnt() {
   btn.textContent = '✅ Salvar entrega';
   btn.removeAttribute('data-orig-id');
   btn.removeAttribute('data-orig-pago');
+  var _cli = document.getElementById('e-cli').value;
+  if(_cli && snNotasDoCli(_cli).length) document.getElementById('e-pgto').value = 'saldo';
+  snAtualizarBoxEntrega();
 }
 
 // Preenche o formulario de Entrega com os dados de uma entrega existente para edicao
@@ -2236,12 +2293,252 @@ function editarEntrega(key) {
   document.getElementById('p-salada').value = (e.precosUsados&&e.precosUsados.salada)||0;
   calcResumo();
   editEntregaKey = key;
+  snAtualizarBoxEntrega();
   var btn = document.getElementById('btn-salvar-ent');
   btn.textContent = '💾 Atualizar entrega';
   btn.setAttribute('data-orig-id', e.id);
   btn.setAttribute('data-orig-pago', e.pago ? '1':'0');
   toast('Editando entrega — altere e clique em Atualizar');
 }
+
+// ===== SALDOS DE NF (cliente compra uma nota de entrada e vai consumindo nas entregas) =====
+var SN_TROCA_ABATE = true;   // sanduíches deixados na troca também saem do saldo (e entram no faturamento)
+var SN_AVISO_PCT = 0.2;      // avisa "acabando" quando restar 20% ou menos da última nota
+var editSaldoKey = null, snExtratoAberto = {}, snTodasNotas = {};
+function snEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
+function snNomeCli(id){ var c = D.clientes.find(function(x){ return String(x.id)===String(id); }); return c ? (c.fantasia||c.nome) : 'Cliente'; }
+function snSomaObj(o){ var t=0; if(o) Object.keys(o).forEach(function(k){ t += parseInt(o[k])||0; }); return t; }
+function snUnidades(e){ return snSomaObj(e.produtos) + (SN_TROCA_ABATE ? snSomaObj(e.trocas) : 0); }
+function snNotasDoCli(cliId){ return (D.saldosNF||[]).filter(function(n){ return String(n.clienteId)===String(cliId); }); }
+function snEntregasDoCli(cliId, ignorarKey){
+  return D.entregas.filter(function(e){ return e.pagamento==='saldo' && String(e.clienteId)===String(cliId) && (!ignorarKey || e._key!==ignorarKey); });
+}
+function snSaldo(cliId, ignorarKey){
+  var notas = snNotasDoCli(cliId), ents = snEntregasDoCli(cliId, ignorarKey);
+  var comprado = notas.reduce(function(s,n){ return s+(parseInt(n.qtd)||0); }, 0);
+  var consumido = ents.reduce(function(s,e){ return s+snUnidades(e); }, 0);
+  var ultima = notas.slice().sort(function(a,b){ return (a.data||'')<(b.data||'') ? 1 : -1; })[0];
+  return {comprado:comprado, consumido:consumido, saldo:comprado-consumido, notas:notas.length, ultima:ultima};
+}
+function snEstado(s){
+  if(s.saldo<=0) return 'acabou';
+  var ref = s.ultima ? (parseInt(s.ultima.qtd)||0) : 0;
+  if(ref && s.saldo<=Math.ceil(ref*SN_AVISO_PCT)) return 'acabando';
+  return 'ok';
+}
+function snExtrato(cliId){
+  var mov = [];
+  snNotasDoCli(cliId).forEach(function(n){ mov.push({data:n.data||'', ord:0, desc:'NF de entrada'+(n.nf?' nº '+n.nf:''), qtd:parseInt(n.qtd)||0}); });
+  snEntregasDoCli(cliId).forEach(function(e){
+    var p = snSomaObj(e.produtos), t = SN_TROCA_ABATE ? snSomaObj(e.trocas) : 0;
+    mov.push({data:e.data||'', ord:1, desc:'Entrega'+(e.boleto?' #'+e.boleto:'')+(t?' ('+p+' entregues + '+t+' troca)':''), qtd:-(p+t)});
+  });
+  mov.sort(function(a,b){ return a.data===b.data ? a.ord-b.ord : (a.data<b.data ? -1 : 1); });
+  var s = 0; mov.forEach(function(m){ s += m.qtd; m.saldo = s; });
+  return mov;
+}
+function snAtualizarTela(){
+  try {
+    var t = document.querySelector('.tab.on');
+    if(t && t.getAttribute('data-tab')==='saldos') renderSaldos();
+    snAtualizarBoxEntrega();
+  } catch(e){ console.error('Erro ao atualizar saldos de NF:', e); }
+}
+
+// Caixa na tela de Entrega: mostra o saldo do cliente e quanto fica depois desta entrega
+function snAtualizarBoxEntrega(){
+  var box = document.getElementById('e-saldo-box'); if(!box) return;
+  var cli = document.getElementById('e-cli').value, pg = document.getElementById('e-pgto').value;
+  if(!cli) { box.style.display='none'; return; }
+  var s = snSaldo(cli, editEntregaKey);
+  if(!s.notas) {
+    if(pg==='saldo') { box.style.display='block'; box.innerHTML = '<div class="alert alert-y" style="margin:0">⚠️ Este cliente não tem NF de entrada cadastrada. Cadastre na aba <b>📦 Saldos NF</b> ou escolha outra forma de pagamento.</div>'; }
+    else box.style.display='none';
+    return;
+  }
+  box.style.display='block';
+  if(pg!=='saldo') {
+    box.innerHTML = '<div class="alert alert-i" style="margin:0">📦 Este cliente tem saldo de NF: <b>'+s.saldo+' un</b>. Para abater, escolha "Abater do saldo da NF".</div>';
+    return;
+  }
+  var un = 0;
+  ['bola','integral','mini','las250','las500','suco','salada'].forEach(function(k){ var el=document.getElementById('q-'+k); if(el) un += parseInt(el.value)||0; });
+  if(SN_TROCA_ABATE) ['bola','integral','mini','las250','las500'].forEach(function(k){ var el=document.getElementById('q-t-'+k); if(el) un += parseInt(el.value)||0; });
+  var fica = s.saldo - un;
+  var cor = fica<0 ? 'var(--r)' : (snEstado({saldo:fica, ultima:s.ultima})==='ok' ? 'var(--g)' : '#856404');
+  box.innerHTML = '<div class="card" style="margin:0;padding:10px 12px;border:1.5px solid '+cor+'">'+
+    '<div style="font-size:11px;color:#888;font-weight:700">📦 SALDO DE NF</div>'+
+    '<div class="rg" style="margin-top:6px">'+
+      '<div class="rbox"><label>Saldo atual</label><b>'+s.saldo+' un</b></div>'+
+      '<div class="rbox"><label>Esta entrega</label><b>−'+un+' un</b></div>'+
+      '<div class="rbox"><label>Fica</label><b style="color:'+cor+'">'+fica+' un</b></div>'+
+    '</div>'+
+    (fica<0 ? '<div style="font-size:12px;color:var(--r);margin-top:6px">Vai faltar '+(-fica)+' un: hora de pedir uma nova NF ao cliente.</div>' :
+      (cor!=='var(--g)' ? '<div style="font-size:12px;color:#856404;margin-top:6px">Saldo acabando: avise o cliente para mandar nova NF.</div>' : ''))+
+    (SN_TROCA_ABATE ? '<div style="font-size:11px;color:#888;margin-top:4px">Conta produtos entregues + sanduíches deixados na troca (e entram no faturamento). Bonificação não abate.</div>' : '')+
+  '</div>';
+}
+document.getElementById('e-pgto').addEventListener('change', calcResumo);
+document.getElementById('e-cli').addEventListener('change', function(){
+  if(!editEntregaKey) {
+    var pg = document.getElementById('e-pgto'), cli = this.value;
+    if(cli && snNotasDoCli(cli).length) pg.value = 'saldo';
+    else if(pg.value==='saldo') pg.value = 'prazo';
+  }
+  calcResumo();
+});
+
+function renderSaldos(){
+  var el = document.getElementById('lista-saldos'); if(!el) return;
+  var ids = {}; (D.saldosNF||[]).forEach(function(n){ ids[String(n.clienteId)] = 1; });
+  ids = Object.keys(ids);
+  if(!ids.length) { el.innerHTML = '<div class="empty"><div class="ico">📦</div><p>Nenhuma NF de entrada cadastrada ainda. Cadastre a primeira logo abaixo.</p></div>'; return; }
+  var hoje = hojeLocalISO(), ordemEst = {acabou:0, acabando:1, ok:2};
+  var cards = ids.map(function(id){ var s = snSaldo(id); return {id:id, nome:snNomeCli(id), s:s, est:snEstado(s)}; })
+    .sort(function(a,b){ return (ordemEst[a.est]-ordemEst[b.est]) || a.nome.localeCompare(b.nome,'pt-BR'); });
+
+  el.innerHTML = cards.map(function(c){
+    var s = c.s;
+    var cor = c.est==='acabou' ? 'var(--r)' : (c.est==='acabando' ? '#856404' : 'var(--g)');
+    var badge = c.est==='acabou' ? '<span class="badge badge-r">'+(s.saldo<0 ? 'Entregou '+(-s.saldo)+' un a mais que o saldo' : 'Saldo acabou')+' · pedir nova NF</span>'
+      : (c.est==='acabando' ? '<span class="badge badge-y">Acabando · avisar o cliente</span>' : '');
+    var notas = snNotasDoCli(c.id).sort(function(a,b){ return (a.data||'')<(b.data||'') ? 1 : -1; });
+    var mostrar = snTodasNotas[c.id] ? notas : notas.filter(function(n, i){ return !n.pago || i<2; });
+    var nfHtml = mostrar.map(function(n){
+      var vencida = !n.pago && n.venc && n.venc<hoje;
+      var st = n.pago ? '<span class="badge badge-g">✅ Recebida'+(n.pgData ? ' em '+fdata(n.pgData) : '')+'</span>'
+        : (vencida ? '<span class="badge badge-r">⚠️ Pagamento vencido em '+fdata(n.venc)+'</span>' : '<span class="badge badge-y">A receber'+(n.venc ? ' · vence '+fdata(n.venc) : '')+'</span>');
+      return '<div style="border-top:1px solid #f0f0f0;padding:8px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">'+
+        '<div><div style="font-size:13px;font-weight:700">'+(n.nf ? 'NF '+snEsc(n.nf) : 'NF sem número')+' · '+(parseInt(n.qtd)||0)+' un · '+fmt(n.valor||0)+'</div>'+
+        '<div style="font-size:11px;color:#888">'+(n.data ? 'Emitida '+fdata(n.data) : '')+(n.obs ? ' · '+snEsc(n.obs) : '')+'</div>'+
+        '<div style="margin-top:4px">'+st+'</div></div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+          (n.pago ? '' : '<button class="btn btn-sm btn-g" data-snpag="'+n._key+'">💰 Recebida hoje</button>')+
+          '<button class="btn btn-sm btn-o" data-snedit="'+n._key+'">Editar</button>'+
+          '<button class="btn btn-sm btn-r" data-sndel="'+n._key+'">Excluir</button>'+
+        '</div></div>';
+    }).join('');
+    if(notas.length>mostrar.length) nfHtml += '<div style="padding-top:6px"><button class="btn btn-sm btn-o" data-sntodas="'+c.id+'">Ver todas as '+notas.length+' notas</button></div>';
+
+    var ext = '';
+    if(snExtratoAberto[c.id]) {
+      var mov = snExtrato(c.id);
+      ext = '<div style="margin-top:10px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'+
+        '<tr style="text-align:left;color:#888"><th style="padding:4px">Data</th><th style="padding:4px">Movimento</th><th style="padding:4px;text-align:right">Qtd</th><th style="padding:4px;text-align:right">Saldo</th></tr>'+
+        mov.map(function(m){
+          return '<tr style="border-top:1px solid #f0f0f0"><td style="padding:4px;white-space:nowrap">'+(m.data ? fdata(m.data) : '')+'</td><td style="padding:4px">'+snEsc(m.desc)+'</td>'+
+            '<td style="padding:4px;text-align:right;font-weight:700;color:'+(m.qtd>0 ? 'var(--g)' : 'var(--r)')+'">'+(m.qtd>0 ? '+' : '')+m.qtd+'</td>'+
+            '<td style="padding:4px;text-align:right;font-weight:700">'+m.saldo+'</td></tr>';
+        }).join('')+'</table></div>';
+    }
+
+    return '<div class="card" style="padding:12px 16px;'+(c.est!=='ok' ? 'border:1.5px solid '+cor : '')+'">'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'+
+        '<div><b>'+snEsc(c.nome)+'</b><div style="font-size:12px;color:#888;margin-top:2px">Comprado '+s.comprado+' un · Entregue '+s.consumido+' un</div></div>'+
+        '<div style="text-align:right"><div style="font-size:11px;color:#888">Saldo</div><div style="font-size:22px;font-weight:900;color:'+cor+';white-space:nowrap">'+s.saldo+' un</div></div>'+
+      '</div>'+
+      (badge ? '<div style="margin-top:6px">'+badge+'</div>' : '')+
+      '<div style="margin-top:8px">'+nfHtml+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">'+
+        '<button class="btn btn-sm btn-o" data-snext="'+c.id+'">'+(snExtratoAberto[c.id] ? 'Fechar extrato' : '📄 Ver extrato')+'</button>'+
+        '<button class="btn btn-sm btn-o" data-snxls="'+c.id+'">⬇ Extrato em Excel</button>'+
+        '<button class="btn btn-sm btn-g" data-snnova="'+c.id+'">+ Nova NF</button>'+
+      '</div>'+ext+
+    '</div>';
+  }).join('');
+
+  el.querySelectorAll('[data-snext]').forEach(function(b){ b.addEventListener('click', function(){ var id=b.getAttribute('data-snext'); snExtratoAberto[id] = !snExtratoAberto[id]; renderSaldos(); }); });
+  el.querySelectorAll('[data-sntodas]').forEach(function(b){ b.addEventListener('click', function(){ snTodasNotas[b.getAttribute('data-sntodas')] = true; renderSaldos(); }); });
+  el.querySelectorAll('[data-snxls]').forEach(function(b){ b.addEventListener('click', function(){ snExportarExtrato(b.getAttribute('data-snxls')); }); });
+  el.querySelectorAll('[data-snnova]').forEach(function(b){ b.addEventListener('click', function(){
+    snLimparForm();
+    var id = b.getAttribute('data-snnova');
+    document.getElementById('sn-cli').value = id;
+    document.getElementById('sn-cli-busca').value = snNomeCli(id);
+    document.getElementById('sn-form-card').scrollIntoView({behavior:'smooth', block:'center'});
+  }); });
+  el.querySelectorAll('[data-snpag]').forEach(function(b){ b.addEventListener('click', function(){
+    var key = b.getAttribute('data-snpag');
+    b.disabled = true;
+    atualizarRegistro('saldosNF', key, {pago:true, pgData:hojeLocalISO()}).then(function(){ toast('NF marcada como recebida! (Para outra data, use Editar)', 3500); });
+  }); });
+  el.querySelectorAll('[data-snedit]').forEach(function(b){ b.addEventListener('click', function(){
+    var n = (D.saldosNF||[]).find(function(x){ return x._key===b.getAttribute('data-snedit'); });
+    if(!n) return;
+    editSaldoKey = n._key;
+    document.getElementById('sn-cli').value = n.clienteId;
+    document.getElementById('sn-cli-busca').value = snNomeCli(n.clienteId);
+    document.getElementById('sn-nf').value = n.nf||'';
+    document.getElementById('sn-data').value = n.data||'';
+    document.getElementById('sn-qtd').value = n.qtd||'';
+    document.getElementById('sn-valor').value = n.valor||'';
+    document.getElementById('sn-venc').value = n.venc||'';
+    document.getElementById('sn-pgdata').value = n.pgData||'';
+    document.getElementById('sn-obs').value = n.obs||'';
+    document.getElementById('sn-form-titulo').textContent = 'Editando NF '+(n.nf||'')+' — '+snNomeCli(n.clienteId);
+    document.getElementById('btn-cancelar-sn').style.display = '';
+    document.getElementById('sn-form-card').scrollIntoView({behavior:'smooth', block:'center'});
+  }); });
+  el.querySelectorAll('[data-sndel]').forEach(function(b){ b.addEventListener('click', function(){
+    var n = (D.saldosNF||[]).find(function(x){ return x._key===b.getAttribute('data-sndel'); });
+    if(!n) return;
+    if(!confirm('Excluir a NF '+(n.nf||'')+' ('+(parseInt(n.qtd)||0)+' un) de '+snNomeCli(n.clienteId)+'?\n\nO saldo do cliente diminui na mesma quantidade. As entregas não são apagadas.')) return;
+    excluirRegistro('saldosNF', n._key).then(function(){ toast('NF excluída'); });
+  }); });
+}
+
+function snExportarExtrato(cliId){
+  try {
+    var nome = snNomeCli(cliId), mov = snExtrato(cliId);
+    var linhas = [['Extrato de saldo de NF — '+nome], [], ['Data','Movimento','Quantidade','Saldo']];
+    mov.forEach(function(m){ linhas.push([m.data ? fdata(m.data) : '', m.desc, m.qtd, m.saldo]); });
+    linhas.push([], ['Saldo atual', '', '', snSaldo(cliId).saldo]);
+    var ws = XLSX.utils.aoa_to_sheet(linhas);
+    ws['!cols'] = [{wch:12},{wch:44},{wch:12},{wch:10}];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Extrato');
+    XLSX.writeFile(wb, 'Saldo_NF_'+nome.replace(/[^\w]+/g,'_')+'_'+hojeLocalISO()+'.xlsx');
+  } catch(e){ console.error('Erro ao exportar extrato:', e); toast('Erro ao gerar o Excel. Tente de novo.', 4000); }
+}
+
+function snLimparForm(){
+  ['sn-cli-busca','sn-nf','sn-data','sn-qtd','sn-valor','sn-venc','sn-pgdata','sn-obs'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('sn-cli').value = '';
+  document.getElementById('sn-data').value = hojeLocalISO();
+  document.getElementById('sn-form-titulo').textContent = 'Nova NF de entrada';
+  document.getElementById('btn-cancelar-sn').style.display = 'none';
+  editSaldoKey = null;
+}
+document.getElementById('btn-cancelar-sn').addEventListener('click', snLimparForm);
+document.getElementById('btn-salvar-sn').addEventListener('click', function(){
+  try {
+    var cli = document.getElementById('sn-cli').value;
+    var qtd = parseInt(document.getElementById('sn-qtd').value);
+    var data = document.getElementById('sn-data').value;
+    if(!cli) { toast('Selecione o cliente'); return; }
+    if(!qtd || qtd<1) { toast('Informe a quantidade de unidades da nota'); return; }
+    if(!data) { toast('Informe a data da nota'); return; }
+    var existente = editSaldoKey ? (D.saldosNF||[]).find(function(x){ return x._key===editSaldoKey; }) : null;
+    var obj = {
+      id: (existente && existente.id) ? existente.id : Date.now(),
+      clienteId: parseInt(cli), data: data, qtd: qtd,
+      nf: document.getElementById('sn-nf').value.trim(),
+      valor: parseFloat(document.getElementById('sn-valor').value)||0
+    };
+    var venc = document.getElementById('sn-venc').value, pg = document.getElementById('sn-pgdata').value, obs = document.getElementById('sn-obs').value.trim();
+    if(venc) obj.venc = venc;
+    if(obs) obj.obs = obs;
+    obj.pago = !!pg;
+    if(pg) obj.pgData = pg;
+    var editando = !!editSaldoKey;
+    salvarRegistro('saldosNF', obj, editSaldoKey).then(function(){
+      toast(editando ? 'NF atualizada!' : 'NF de entrada salva! Saldo de '+snNomeCli(cli)+': '+snSaldo(cli).saldo+' un', 4000);
+      snLimparForm();
+    });
+  } catch(e){ console.error('Erro ao salvar NF de entrada:', e); toast('Erro ao salvar a NF. Tente de novo.', 4000); }
+});
+setupBuscaCliente('sn-cli-busca','sn-cli-drop','sn-cli');
+document.getElementById('sn-data').value = hojeLocalISO();
 
 // ===== COBRANCAS =====
 function renderCob() {
@@ -2810,7 +3107,7 @@ document.getElementById('btn-gerar-rel').addEventListener('click', function() {
   html+=ents.map(function(e){
     total+=e.valorTotal;trocaTotal+=e.valorTroca||0;
     var prods=Object.keys(e.produtos||{}).map(function(k){return NOME[k]+': '+e.produtos[k]+'un';}).join(', ');
-    var pgtos={prazo:'A prazo',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX'};
+    var pgtos={prazo:'A prazo',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX',saldo:'Saldo NF'};
     return '<div class="hitem"><div class="hhead"><span class="hdata">'+fdata(e.data)+(e.boleto?' | #'+e.boleto:'')+'</span><span class="hval">'+fmt(e.valorTotal)+'</span></div><div class="hprod">'+prods+'</div><div style="font-size:11px;color:#888;margin-top:4px">'+pgtos[e.pagamento]+(trocaTotal?'  |  Troca: '+fmt(e.valorTroca):'')+'</div></div>';
   }).join('');
   html+='<div class="rg"><div class="rbox"><label>Entregas</label><b>'+ents.length+'</b></div><div class="rbox hl"><label>Total a pagar</label><b>'+fmt(total)+'</b></div></div>';
@@ -2835,8 +3132,8 @@ function renderDash() {
   var prodTrocas={bola:0,integral:0,mini:0,las250:0,las500:0};
   var totalUnTroca=0;
   ents.forEach(function(e){if(e.trocas)Object.keys(e.trocas).forEach(function(k){if(prodTrocas[k]!==undefined){prodTrocas[k]+=e.trocas[k];totalUnTroca+=e.trocas[k];}});});
-  var pgtoNomes={prazo:'A prazo (mensal)',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX'};
-  var pagamentos={prazo:0,boleto7:0,vista:0,pix:0};
+  var pgtoNomes={prazo:'A prazo (mensal)',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX',saldo:'Saldo NF'};
+  var pagamentos={prazo:0,boleto7:0,vista:0,pix:0,saldo:0};
   ents.forEach(function(e){if(pagamentos[e.pagamento]!==undefined)pagamentos[e.pagamento]+=e.valorTotal;});
   var cliVol={};ents.forEach(function(e){cliVol[e.clienteId]=(cliVol[e.clienteId]||0)+e.valorTotal;});
   var ranking=Object.keys(cliVol).map(function(id){var c=D.clientes.find(function(x){return x.id==id;});return{nome:c?c.fantasia||c.nome:'?',val:cliVol[id]};}).sort(function(a,b){return b.val-a.val;});
@@ -2945,7 +3242,7 @@ document.getElementById('btn-pdf-rel').addEventListener('click', function() {
   doc.text('DETALHAMENTO DAS ENTREGAS', m, y); y+=4;
   doc.setDrawColor(224,219,211); doc.setLineWidth(0.3); doc.line(m,y,pw-m,y); y+=6;
 
-  var pgtoNomes={prazo:'A prazo',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX'};
+  var pgtoNomes={prazo:'A prazo',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX',saldo:'Saldo NF'};
   d.ents.forEach(function(e) {
     if(y>255){doc.addPage();y=20;}
     doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(26,26,26);
@@ -3068,7 +3365,7 @@ function renderHist() {
     return;
   }
 
-  var pgtoNomes = {prazo:'A prazo', boleto7:'Boleto 7 dias', vista:'A vista', pix:'PIX'};
+  var pgtoNomes = {prazo:'A prazo', boleto7:'Boleto 7 dias', vista:'A vista', pix:'PIX',saldo:'Saldo NF'};
   lista.innerHTML = ents.map(function(e) {
     var cli = D.clientes.find(function(c){return c.id===e.clienteId;});
     var nomeC = cli ? (cli.fantasia||cli.nome) : '?';
@@ -6980,6 +7277,11 @@ function renderFluxo() {
     var c = D.clientes.find(function(x){return x.id===e.clienteId;});
     movs.push({tipo:'entrada', venc:venc, desc:c?(c.fantasia||c.nome):'Cliente', valor:e.valorTotal||0});
   });
+  (D.saldosNF||[]).forEach(function(n){
+    if(n.pago || !(n.valor>0)) return;
+    var v = n.venc || n.data; if(!v) return;
+    movs.push({tipo:'entrada', venc:new Date(v+'T00:00:00'), desc:snNomeCli(n.clienteId)+' (NF de entrada'+(n.nf?' '+n.nf:'')+')', valor:n.valor||0});
+  });
 
   function diasAte(d){ return Math.floor((d-hoje)/86400000); }
   var faixas = [
@@ -7201,6 +7503,11 @@ function semCalcular(ini, fim){
     if(vs<ini || vs>fim) return;
     var c = D.clientes.find(function(x){return x.id===e.clienteId;});
     receber.push({nome:c?(c.fantasia||c.nome):'Cliente', valor:e.valorTotal||0, venc:vs});
+  });
+  (D.saldosNF||[]).forEach(function(n){
+    if(n.pago || !(n.valor>0)) return;
+    var vs = n.venc || n.data; if(!vs || vs<ini || vs>fim) return;
+    receber.push({nome:snNomeCli(n.clienteId)+' (NF de entrada'+(n.nf?' '+n.nf:'')+')', valor:n.valor||0, venc:vs});
   });
   var ord = function(a,b){ return a.venc===b.venc ? (a.nome||'').localeCompare(b.nome||'','pt-BR') : (a.venc<b.venc?-1:1); };
   itens.sort(ord); atrasadas.sort(ord); receber.sort(ord);

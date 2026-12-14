@@ -201,6 +201,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
 
 <div class="nav">
   <div class="tab on" data-tab="clientes"><span>👥</span>Clientes</div>
+  <div class="tab" data-tab="produtos"><span>🏷️</span>Produtos</div>
   <div class="tab" data-tab="entrega"><span>🚚</span>Entrega</div>
   <div class="tab" data-tab="saldos"><span>📦</span>Saldos NF</div>
   <div class="tab" data-tab="cobrancas"><span>🔔</span>Cobranças</div>
@@ -227,6 +228,14 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
   <button class="btn btn-g" id="btn-novo">+ Novo cliente</button>
 </div>
 
+<!-- PRODUTOS -->
+<div class="pnl" id="pnl-produtos">
+  <div class="stitle" style="margin-top:0">Produtos</div>
+  <div class="alert alert-i" id="prod-aviso"></div>
+  <div id="lista-produtos"></div>
+  <button class="btn btn-g" id="btn-novo-prod" style="display:none">+ Novo produto</button>
+</div>
+
 <!-- ENTREGA -->
 <div class="pnl" id="pnl-entrega">
   <div class="stitle" style="margin-top:0">Nova entrega</div>
@@ -243,53 +252,18 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
     </div>
   </div>
 
-  <div class="stitle">🥪 Sanduíches</div>
-  <div class="card">
-    <div class="pline"><span class="pname">⬜ Pão Bola</span><div class="qctrl"><button class="qbtn" data-key="bola" data-op="-">−</button><input type="number" class="qinp" id="q-bola" value="0" min="0"><button class="qbtn" data-key="bola" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🟫 Pão Integral</span><div class="qctrl"><button class="qbtn" data-key="integral" data-op="-">−</button><input type="number" class="qinp" id="q-integral" value="0" min="0"><button class="qbtn" data-key="integral" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Sanduíche</span><div class="qctrl"><button class="qbtn" data-key="mini" data-op="-">−</button><input type="number" class="qinp" id="q-mini" value="0" min="0"><button class="qbtn" data-key="mini" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Misto</span><div class="qctrl"><button class="qbtn" data-key="minimisto" data-op="-">−</button><input type="number" class="qinp" id="q-minimisto" value="0" min="0"><button class="qbtn" data-key="minimisto" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Queijo</span><div class="qctrl"><button class="qbtn" data-key="miniqueijo" data-op="-">−</button><input type="number" class="qinp" id="q-miniqueijo" value="0" min="0"><button class="qbtn" data-key="miniqueijo" data-op="+">+</button></div></div>
-  </div>
-
-  <div class="stitle">🫕 Lasanhas</div>
-  <div class="card">
-    <div class="pline"><span class="pname">🫕 Lasanha 250g</span><div class="qctrl"><button class="qbtn" data-key="las250" data-op="-">−</button><input type="number" class="qinp" id="q-las250" value="0" min="0"><button class="qbtn" data-key="las250" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🫕 Lasanha 500g</span><div class="qctrl"><button class="qbtn" data-key="las500" data-op="-">−</button><input type="number" class="qinp" id="q-las500" value="0" min="0"><button class="qbtn" data-key="las500" data-op="+">+</button></div></div>
-  </div>
-
-  <div class="stitle">🍹 Kits Complementares</div>
-  <div class="card">
-    <div class="pline"><span class="pname">🍊 Suco de Laranja</span><div class="qctrl"><button class="qbtn" data-key="suco" data-op="-">−</button><input type="number" class="qinp" id="q-suco" value="0" min="0"><button class="qbtn" data-key="suco" data-op="+">+</button></div></div>
-    <div class="field" style="margin:-4px 0 12px"><label style="font-size:11px">Valor unitário do suco (R$)</label><input type="number" step="0.01" min="0" class="inp" id="p-suco" placeholder="0.00" value="0"></div>
-    <div class="pline"><span class="pname">🍇 Salada de Frutas</span><div class="qctrl"><button class="qbtn" data-key="salada" data-op="-">−</button><input type="number" class="qinp" id="q-salada" value="0" min="0"><button class="qbtn" data-key="salada" data-op="+">+</button></div></div>
-    <div class="field" style="margin:-4px 0 0"><label style="font-size:11px">Valor unitário da salada (R$)</label><input type="number" step="0.01" min="0" class="inp" id="p-salada" placeholder="0.00" value="0"></div>
-  </div>
+  <div id="ent-prod-box"></div>
 
   <div class="stitle">🔄 Trocas (vencidos devolvidos)</div>
   <div class="card">
     <div class="alert alert-y">⚠️ Máximo 20% do valor do pedido anterior</div>
-    <div class="pline"><span class="pname">⬜ Pão Bola</span><div class="qctrl"><button class="qbtn" data-key="t-bola" data-op="-">−</button><input type="number" class="qinp" id="q-t-bola" value="0" min="0"><button class="qbtn" data-key="t-bola" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🟫 Pão Integral</span><div class="qctrl"><button class="qbtn" data-key="t-integral" data-op="-">−</button><input type="number" class="qinp" id="q-t-integral" value="0" min="0"><button class="qbtn" data-key="t-integral" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Sanduíche</span><div class="qctrl"><button class="qbtn" data-key="t-mini" data-op="-">−</button><input type="number" class="qinp" id="q-t-mini" value="0" min="0"><button class="qbtn" data-key="t-mini" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Misto</span><div class="qctrl"><button class="qbtn" data-key="t-minimisto" data-op="-">−</button><input type="number" class="qinp" id="q-t-minimisto" value="0" min="0"><button class="qbtn" data-key="t-minimisto" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Queijo</span><div class="qctrl"><button class="qbtn" data-key="t-miniqueijo" data-op="-">−</button><input type="number" class="qinp" id="q-t-miniqueijo" value="0" min="0"><button class="qbtn" data-key="t-miniqueijo" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🫕 Lasanha 250g</span><div class="qctrl"><button class="qbtn" data-key="t-las250" data-op="-">−</button><input type="number" class="qinp" id="q-t-las250" value="0" min="0"><button class="qbtn" data-key="t-las250" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🫕 Lasanha 500g</span><div class="qctrl"><button class="qbtn" data-key="t-las500" data-op="-">−</button><input type="number" class="qinp" id="q-t-las500" value="0" min="0"><button class="qbtn" data-key="t-las500" data-op="+">+</button></div></div>
+    <div id="ent-troca-box"></div>
   </div>
 
   <div class="stitle">🎁 Bonificação (cortesia, não cobrada)</div>
   <div class="card">
     <div class="alert alert-i">Sanduíches/lasanhas enviados de graça pra esse cliente. Contam pra produção e custo, mas não entram no valor cobrado.</div>
-    <div class="pline"><span class="pname">⬜ Pão Bola</span><div class="qctrl"><button class="qbtn" data-key="bf-bola" data-op="-">−</button><input type="number" class="qinp" id="q-bf-bola" value="0" min="0"><button class="qbtn" data-key="bf-bola" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🟫 Pão Integral</span><div class="qctrl"><button class="qbtn" data-key="bf-integral" data-op="-">−</button><input type="number" class="qinp" id="q-bf-integral" value="0" min="0"><button class="qbtn" data-key="bf-integral" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Sanduíche</span><div class="qctrl"><button class="qbtn" data-key="bf-mini" data-op="-">−</button><input type="number" class="qinp" id="q-bf-mini" value="0" min="0"><button class="qbtn" data-key="bf-mini" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Misto</span><div class="qctrl"><button class="qbtn" data-key="bf-minimisto" data-op="-">−</button><input type="number" class="qinp" id="q-bf-minimisto" value="0" min="0"><button class="qbtn" data-key="bf-minimisto" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🥪 Mini Queijo</span><div class="qctrl"><button class="qbtn" data-key="bf-miniqueijo" data-op="-">−</button><input type="number" class="qinp" id="q-bf-miniqueijo" value="0" min="0"><button class="qbtn" data-key="bf-miniqueijo" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🫕 Lasanha 250g</span><div class="qctrl"><button class="qbtn" data-key="bf-las250" data-op="-">−</button><input type="number" class="qinp" id="q-bf-las250" value="0" min="0"><button class="qbtn" data-key="bf-las250" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🫕 Lasanha 500g</span><div class="qctrl"><button class="qbtn" data-key="bf-las500" data-op="-">−</button><input type="number" class="qinp" id="q-bf-las500" value="0" min="0"><button class="qbtn" data-key="bf-las500" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🍊 Suco de Laranja</span><div class="qctrl"><button class="qbtn" data-key="bf-suco" data-op="-">−</button><input type="number" class="qinp" id="q-bf-suco" value="0" min="0"><button class="qbtn" data-key="bf-suco" data-op="+">+</button></div></div>
-    <div class="pline"><span class="pname">🍇 Salada de Frutas</span><div class="qctrl"><button class="qbtn" data-key="bf-salada" data-op="-">−</button><input type="number" class="qinp" id="q-bf-salada" value="0" min="0"><button class="qbtn" data-key="bf-salada" data-op="+">+</button></div></div>
+    <div id="ent-bonif-box"></div>
   </div>
 
   <div class="stitle">💳 Pagamento</div>
@@ -1179,17 +1153,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
     <div class="card">
       <div class="row2">
         <div class="field"><label>Produto (formato)</label>
-          <select class="inp" id="ft-produto">
-            <option value="bola">Pão Bola</option>
-            <option value="integral">Pão Integral</option>
-            <option value="las250">Lasanha 250g</option>
-            <option value="las500">Lasanha 500g</option>
-            <option value="mini">Mini Sanduíche</option>
-            <option value="minimisto">Mini Misto</option>
-            <option value="miniqueijo">Mini Queijo</option>
-            <option value="suco">Suco de Laranja</option>
-            <option value="salada">Salada de Frutas</option>
-          </select>
+          <select class="inp" id="ft-produto"></select>
         </div>
         <div class="field"><label>Sabor cadastrado</label>
           <select class="inp" id="ft-sabor-select"><option value="">➕ Novo sabor</option></select>
@@ -1209,6 +1173,26 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
 </div>
 
 <!-- MODAL CLIENTE -->
+<div class="modal" id="modal-prod">
+  <div class="mbox">
+    <div class="mhead"><h2 id="modal-prod-titulo">Novo produto</h2><button class="mclose" id="btn-mclose-prod">x</button></div>
+    <div class="field"><label>Nome</label><input type="text" class="inp" id="pr-nome" placeholder="Ex: Mini Queijo"></div>
+    <div class="row2">
+      <div class="field"><label>Grupo</label><select class="inp" id="pr-grupo"></select></div>
+      <div class="field"><label>Ícone (emoji)</label><input type="text" class="inp" id="pr-icone" placeholder="🥪" maxlength="4"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Preço padrão (R$)</label><input type="number" class="inp" id="pr-preco" step="0.01" min="0" placeholder="0.00"></div>
+      <div class="field"><label>Posição na lista</label><input type="number" class="inp" id="pr-ordem" step="1" placeholder="10"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px"><input type="checkbox" id="pr-troca"> Aceita troca (vencido devolvido)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px"><input type="checkbox" id="pr-nahora"> Preço digitado na hora da entrega (como suco e salada)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px;font-size:14px"><input type="checkbox" id="pr-ativo"> Ativo (aparece nas telas de lançamento)</label>
+    <div style="font-size:11px;color:#888;margin-bottom:10px" id="pr-info"></div>
+    <button class="btn btn-g" id="btn-salvar-prod-cat">Salvar produto</button>
+  </div>
+</div>
+
 <div class="modal" id="modal-cli">
   <div class="mbox">
     <div class="mhead"><h2 id="modal-cli-titulo">Novo cliente</h2><button class="mclose" id="btn-mclose">x</button></div>
@@ -1295,23 +1279,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
     <div class="div"></div>
     <div class="stitle" style="margin-top:0">Precos personalizados (opcional)</div>
     <div class="alert alert-i">Deixe em branco para usar o preco padrao.</div>
-    <div class="row2">
-      <div class="field"><label>Pao Bola</label><input type="number" class="inp" id="c-p-bola" placeholder="8.50" step="0.01"></div>
-      <div class="field"><label>Pao Integral</label><input type="number" class="inp" id="c-p-integral" placeholder="8.50" step="0.01"></div>
-    </div>
-    <div class="row2">
-      <div class="field"><label>Lasanha 250g</label><input type="number" class="inp" id="c-p-las250" placeholder="11.00" step="0.01"></div>
-      <div class="field"><label>Lasanha 500g</label><input type="number" class="inp" id="c-p-las500" placeholder="14.50" step="0.01"></div>
-    </div>
-    <div class="field"><label>Mini Sanduiche</label><input type="number" class="inp" id="c-p-mini" placeholder="2.30" step="0.01"></div>
-    <div class="row2">
-      <div class="field"><label>Mini Misto</label><input type="number" class="inp" id="c-p-minimisto" placeholder="2.30" step="0.01"></div>
-      <div class="field"><label>Mini Queijo</label><input type="number" class="inp" id="c-p-miniqueijo" placeholder="2.30" step="0.01"></div>
-    </div>
-    <div class="row2">
-      <div class="field"><label>Suco de Laranja</label><input type="number" class="inp" id="c-p-suco" placeholder="0.00" step="0.01"></div>
-      <div class="field"><label>Salada de Frutas</label><input type="number" class="inp" id="c-p-salada" placeholder="0.00" step="0.01"></div>
-    </div>
+    <div id="c-precos-box"></div>
     <button class="btn btn-g" id="btn-salvar-cli">Salvar cliente</button>
     <button class="btn btn-o" id="btn-cancelar-cli" style="margin-top:6px">Cancelar</button>
     <button class="btn btn-r" id="btn-excluir-cli" style="display:none;margin-top:6px">🗑 Excluir cliente</button>
@@ -1426,6 +1394,237 @@ var CATEGORIAS_DESPESA = ['Despesa com folha','Prestação de serviço','Manuten
 
 var PRECO = {bola:8.50, integral:8.50, las250:11.00, las500:14.50, mini:2.30, minimisto:2.30, miniqueijo:2.30, suco:0, salada:0};
 var NOME = {bola:'Pao Bola', integral:'Pao Integral', las250:'Lasanha 250g', las500:'Lasanha 500g', mini:'Mini Sanduiche', minimisto:'Mini Misto', miniqueijo:'Mini Queijo', suco:'Suco de Laranja', salada:'Salada de Frutas'};
+
+// ===== CATÁLOGO DE PRODUTOS (aba 🏷️ Produtos) =====
+// Os produtos ficam no Firebase em "produtos/<chave>". A lista PROD_PADRAO é o ponto de partida:
+// o que estiver salvo no Firebase completa ou substitui estes dados.
+// A chave de um produto nunca muda e produto nunca é apagado, só desativado,
+// para as entregas e os relatórios antigos continuarem certos.
+var PROD_ADMIN_EMAILS = ['barbaradm160393@gmail.com']; // quem pode cadastrar e alterar produtos
+var PROD_GRUPOS = [['sand','🥪 Sanduíches'],['mini','🥪 Minis'],['las','🫕 Lasanhas'],['kit','🍹 Kits Complementares'],['outro','📦 Outros']];
+var PROD_PADRAO = {
+  bola:       {nome:'Pão Bola',         icone:'⬜', grupo:'sand', preco:8.50,  troca:true,  precoNaHora:false, ativo:true, ordem:10},
+  integral:   {nome:'Pão Integral',     icone:'🟫', grupo:'sand', preco:8.50,  troca:true,  precoNaHora:false, ativo:true, ordem:20},
+  mini:       {nome:'Mini Sanduíche',   icone:'🥪', grupo:'mini', preco:2.30,  troca:true,  precoNaHora:false, ativo:true, ordem:30},
+  minimisto:  {nome:'Mini Misto',       icone:'🥪', grupo:'mini', preco:2.30,  troca:true,  precoNaHora:false, ativo:true, ordem:40},
+  miniqueijo: {nome:'Mini Queijo',      icone:'🥪', grupo:'mini', preco:2.30,  troca:true,  precoNaHora:false, ativo:true, ordem:50},
+  las250:     {nome:'Lasanha 250g',     icone:'🫕', grupo:'las',  preco:11.00, troca:true,  precoNaHora:false, ativo:true, ordem:60},
+  las500:     {nome:'Lasanha 500g',     icone:'🫕', grupo:'las',  preco:14.50, troca:true,  precoNaHora:false, ativo:true, ordem:70},
+  suco:       {nome:'Suco de Laranja',  icone:'🍊', grupo:'kit',  preco:0,     troca:false, precoNaHora:true,  ativo:true, ordem:80},
+  salada:     {nome:'Salada de Frutas', icone:'🍇', grupo:'kit',  preco:0,     troca:false, precoNaHora:true,  ativo:true, ordem:90}
+};
+var PRODUTOS = {};
+// Listas usadas pelos relatórios e pela operação: são preenchidas a partir do catálogo
+var TC_PRODS = [], VM_PRODS = [], OP_PRODS = [], OP_PRODS_TROCA = [];
+// Produtos que estão no formulário de entrega agora (ativos + os de uma entrega antiga em edição)
+var ENT_KEYS = [], ENT_KEYS_TROCA = [];
+var CLI_PRECO_KEYS = [];
+
+function prodEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function prodTodos(){
+  return Object.keys(PRODUTOS).map(function(k){ return PRODUTOS[k]; })
+    .sort(function(a,b){ return ((a.ordem||0)-(b.ordem||0)) || String(a.nome).localeCompare(String(b.nome),'pt-BR'); });
+}
+function prodAtivos(){ return prodTodos().filter(function(p){ return p.ativo!==false; }); }
+function prodNome(k){ return PRODUTOS[k] ? PRODUTOS[k].nome : k; }
+function prodNaHora(k){ return !!(PRODUTOS[k] && PRODUTOS[k].precoNaHora); }
+function prodEhAdmin(){
+  var u = (typeof auth!=='undefined' && auth && auth.currentUser) ? String(auth.currentUser.email||'').toLowerCase() : '';
+  return PROD_ADMIN_EMAILS.some(function(e){ return e.toLowerCase()===u; });
+}
+function prodOrdenarKeys(keys){
+  return keys.slice().sort(function(a,b){ var pa=PRODUTOS[a]||{}, pb=PRODUTOS[b]||{}; return (pa.ordem||0)-(pb.ordem||0); });
+}
+function prodPreencher(arr, itens){ arr.length = 0; itens.forEach(function(x){ arr.push(x); }); }
+
+function prodAplicar(salvos){
+  PRODUTOS = {};
+  Object.keys(PROD_PADRAO).forEach(function(k){ PRODUTOS[k] = Object.assign({k:k}, PROD_PADRAO[k]); });
+  Object.keys(salvos||{}).forEach(function(k){
+    var s = salvos[k]; if(!s || typeof s!=='object') return;
+    PRODUTOS[k] = Object.assign({k:k}, PRODUTOS[k]||{}, s, {k:k});
+    PRODUTOS[k].preco = parseFloat(PRODUTOS[k].preco)||0;
+    PRODUTOS[k].ordem = parseFloat(PRODUTOS[k].ordem)||0;
+    if(!PRODUTOS[k].nome) PRODUTOS[k].nome = k;
+  });
+  // PRECO e NOME continuam existindo (o resto do sistema usa), agora montados a partir do catálogo
+  Object.keys(PRECO).forEach(function(k){ delete PRECO[k]; });
+  Object.keys(NOME).forEach(function(k){ delete NOME[k]; });
+  var todos = prodTodos();
+  todos.forEach(function(p){ PRECO[p.k] = p.preco; NOME[p.k] = p.nome; });
+  var chaves = todos.map(function(p){ return p.k; });
+  prodPreencher(TC_PRODS, chaves);
+  prodPreencher(VM_PRODS, chaves);
+  prodPreencher(OP_PRODS, todos.map(function(p){ return [p.k, p.nome]; }));
+  prodPreencher(OP_PRODS_TROCA, todos.filter(function(p){ return p.troca; }).map(function(p){ return [p.k, p.nome]; }));
+  popFtProdutos();
+  renderFormEntrega();
+  renderProdutos();
+  if(typeof calcResumo==='function' && document.getElementById('e-resumo')) { try { calcResumo(); } catch(e) {} }
+}
+
+// --- Formulário de Entrega (vendas, trocas e bonificação) montado pelo catálogo ---
+function prodLinhaQtd(prefixo, p){
+  var k = prefixo + p.k;
+  return '<div class="pline"><span class="pname">'+prodEsc((p.icone?p.icone+' ':'')+p.nome)+(p.ativo===false?' <small style="color:#999">(inativo)</small>':'')+'</span>'+
+    '<div class="qctrl"><button class="qbtn" data-key="'+k+'" data-op="-">−</button><input type="number" class="qinp" id="q-'+k+'" value="0" min="0"><button class="qbtn" data-key="'+k+'" data-op="+">+</button></div></div>';
+}
+function prodPorGrupo(lista){
+  var gr = {}, ordem = PROD_GRUPOS.map(function(g){ return g[0]; });
+  lista.forEach(function(p){ var g = ordem.indexOf(p.grupo)>=0 ? p.grupo : 'outro'; (gr[g]=gr[g]||[]).push(p); });
+  return PROD_GRUPOS.filter(function(g){ return gr[g[0]]; }).map(function(g){ return {id:g[0], nome:g[1], itens:gr[g[0]]}; });
+}
+function renderFormEntrega(extra, semPreservar){
+  var box = document.getElementById('ent-prod-box'), bt = document.getElementById('ent-troca-box'), bb = document.getElementById('ent-bonif-box');
+  if(!box || !bt || !bb) return;
+  var antes = {};
+  if(!semPreservar) [box, bt, bb].forEach(function(b){ b.querySelectorAll('input').forEach(function(i){ antes[i.id] = i.value; }); });
+  var keys = prodAtivos().map(function(p){ return p.k; });
+  (extra||[]).forEach(function(k){ if(PRODUTOS[k] && keys.indexOf(k)<0) keys.push(k); });
+  keys = prodOrdenarKeys(keys);
+  ENT_KEYS = keys;
+  ENT_KEYS_TROCA = keys.filter(function(k){ return PRODUTOS[k].troca; });
+  var lista = keys.map(function(k){ return PRODUTOS[k]; });
+  box.innerHTML = prodPorGrupo(lista).map(function(g){
+    return '<div class="stitle">'+prodEsc(g.nome)+'</div><div class="card">'+g.itens.map(function(p){
+      var h = prodLinhaQtd('', p);
+      if(p.precoNaHora) h += '<div class="field" style="margin:-4px 0 12px"><label style="font-size:11px">Valor unitário — '+prodEsc(p.nome)+' (R$)</label><input type="number" step="0.01" min="0" class="inp kit-preco" id="p-'+p.k+'" placeholder="0.00" value="0"></div>';
+      return h;
+    }).join('')+'</div>';
+  }).join('');
+  bt.innerHTML = lista.filter(function(p){ return p.troca; }).map(function(p){ return prodLinhaQtd('t-', p); }).join('');
+  bb.innerHTML = lista.map(function(p){ return prodLinhaQtd('bf-', p); }).join('');
+  Object.keys(antes).forEach(function(id){ var el = document.getElementById(id); if(el) el.value = antes[id]; });
+}
+
+// --- Preços personalizados no cadastro do cliente ---
+function renderPrecosCli(extra){
+  var box = document.getElementById('c-precos-box'); if(!box) return;
+  var keys = prodAtivos().map(function(p){ return p.k; });
+  (extra||[]).forEach(function(k){ if(PRODUTOS[k] && keys.indexOf(k)<0) keys.push(k); });
+  keys = prodOrdenarKeys(keys);
+  CLI_PRECO_KEYS = keys;
+  var campos = keys.map(function(k){ var p = PRODUTOS[k];
+    return '<div class="field"><label>'+prodEsc(p.nome)+(p.ativo===false?' (inativo)':'')+'</label><input type="number" class="inp" id="c-p-'+k+'" placeholder="'+(p.preco||0).toFixed(2)+'" step="0.01"></div>'; });
+  var h = '';
+  for(var i=0;i<campos.length;i+=2) h += '<div class="row2">'+campos[i]+(campos[i+1]||'<div class="field"></div>')+'</div>';
+  box.innerHTML = h;
+}
+
+// --- Ficha técnica: lista de produtos ---
+function popFtProdutos(){
+  var sel = document.getElementById('ft-produto'); if(!sel) return;
+  var atual = sel.value;
+  sel.innerHTML = prodTodos().map(function(p){ return '<option value="'+prodEsc(p.k)+'">'+prodEsc(p.nome)+(p.ativo===false?' (inativo)':'')+'</option>'; }).join('');
+  if(atual && PRODUTOS[atual]) sel.value = atual;
+}
+
+// --- Aba Produtos ---
+var prodEditK = null;
+function renderProdutos(){
+  var el = document.getElementById('lista-produtos'); if(!el) return;
+  var admin = prodEhAdmin();
+  var aviso = document.getElementById('prod-aviso');
+  if(aviso) aviso.innerHTML = admin
+    ? 'Produto novo aparece sozinho na Entrega, nas Trocas, na Bonificação, no preço do cliente e nos relatórios. Produto não é apagado: para tirar das telas, desative.'
+    : '👀 Só a Barbara pode cadastrar e alterar produtos. Aqui você vê a lista e os preços padrão.';
+  var btn = document.getElementById('btn-novo-prod'); if(btn) btn.style.display = admin ? '' : 'none';
+  el.innerHTML = prodPorGrupo(prodTodos()).map(function(g){
+    return '<div class="stitle">'+prodEsc(g.nome)+'</div><div class="card">'+g.itens.map(function(p){
+      var tags = [];
+      if(p.ativo===false) tags.push('<span class="badge" style="background:#eee;color:#777">inativo</span>');
+      if(!p.troca) tags.push('<span class="badge" style="background:#fff3cd;color:#856404">sem troca</span>');
+      if(p.precoNaHora) tags.push('<span class="badge" style="background:#e8f1fb;color:#1a5c9e">preço na entrega</span>');
+      return '<div class="pline" style="'+(p.ativo===false?'opacity:.55':'')+'"><span class="pname">'+prodEsc((p.icone?p.icone+' ':'')+p.nome)+' '+tags.join(' ')+'</span>'+
+        '<span style="display:flex;align-items:center;gap:8px"><b style="color:var(--g)">'+(p.precoNaHora?'—':fmt(p.preco))+'</b>'+
+        (admin?'<button class="btn btn-sm btn-o" data-prod-edit="'+prodEsc(p.k)+'" style="width:auto;margin:0">Editar</button>':'')+'</span></div>';
+    }).join('')+'</div>';
+  }).join('');
+}
+function prodGerarChave(nome){
+  var base = String(nome||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24) || 'produto';
+  if(/^[0-9]/.test(base)) base = 'p'+base;
+  var k = base, n = 2;
+  while(PRODUTOS[k] || PROD_PADRAO[k]) { k = base+n; n++; }
+  return k;
+}
+function abrirModalProd(k){
+  if(!prodEhAdmin()) { toast('Só a Barbara pode cadastrar e alterar produtos.'); return; }
+  prodEditK = k || null;
+  var p = k ? PRODUTOS[k] : {nome:'', icone:'🥪', grupo:'sand', preco:'', troca:true, precoNaHora:false, ativo:true, ordem:(prodTodos().reduce(function(m,x){ return Math.max(m, x.ordem||0); },0)+10)};
+  document.getElementById('modal-prod-titulo').textContent = k ? 'Editar produto' : 'Novo produto';
+  document.getElementById('pr-nome').value = p.nome||'';
+  document.getElementById('pr-icone').value = p.icone||'';
+  document.getElementById('pr-grupo').innerHTML = PROD_GRUPOS.map(function(g){ return '<option value="'+g[0]+'">'+prodEsc(g[1])+'</option>'; }).join('');
+  document.getElementById('pr-grupo').value = p.grupo||'outro';
+  document.getElementById('pr-preco').value = p.preco===''?'':(p.preco||0).toFixed(2);
+  document.getElementById('pr-ordem').value = p.ordem||0;
+  document.getElementById('pr-troca').checked = !!p.troca;
+  document.getElementById('pr-nahora').checked = !!p.precoNaHora;
+  document.getElementById('pr-ativo').checked = p.ativo!==false;
+  document.getElementById('pr-info').textContent = k
+    ? 'Código interno: '+k+(p.atualizadoEm?' · alterado em '+fdata(String(p.atualizadoEm).slice(0,10))+(p.atualizadoPor?' por '+p.atualizadoPor:''):'')
+    : 'O código interno é criado a partir do nome e não muda depois.';
+  document.getElementById('modal-prod').classList.add('on');
+}
+function fecharModalProd(){ document.getElementById('modal-prod').classList.remove('on'); prodEditK = null; }
+function salvarProdutoCat(){
+  if(!prodEhAdmin()) { toast('Só a Barbara pode cadastrar e alterar produtos.'); return; }
+  var nome = document.getElementById('pr-nome').value.trim();
+  if(!nome) { toast('Informe o nome do produto'); return; }
+  var precoTxt = document.getElementById('pr-preco').value;
+  var preco = parseFloat(precoTxt);
+  var naHora = document.getElementById('pr-nahora').checked;
+  if(isNaN(preco)) { if(naHora) preco = 0; else { toast('Informe o preço padrão'); return; } }
+  if(preco<0) { toast('Preço não pode ser negativo'); return; }
+  preco = Math.round(preco*100)/100;
+  var dup = prodTodos().find(function(p){ return p.k!==prodEditK && String(p.nome).trim().toLowerCase()===nome.toLowerCase(); });
+  if(dup) { toast('Já existe um produto com esse nome: '+dup.nome); return; }
+  var k = prodEditK || prodGerarChave(nome);
+  var antigo = prodEditK ? PRODUTOS[prodEditK] : null;
+  var email = (auth.currentUser && auth.currentUser.email) || '';
+  var obj = {
+    nome: nome,
+    icone: document.getElementById('pr-icone').value.trim(),
+    grupo: document.getElementById('pr-grupo').value || 'outro',
+    preco: preco,
+    troca: document.getElementById('pr-troca').checked,
+    precoNaHora: naHora,
+    ativo: document.getElementById('pr-ativo').checked,
+    ordem: parseFloat(document.getElementById('pr-ordem').value)||0,
+    atualizadoEm: new Date().toISOString(),
+    atualizadoPor: email
+  };
+  if(antigo) {
+    ['criadoEm','criadoPor','precoAnterior','precoAlteradoEm'].forEach(function(f){ if(antigo[f]!=null) obj[f] = antigo[f]; });
+    if(!naHora && Math.abs((antigo.preco||0)-preco)>=0.005) {
+      if(!confirm('Mudar o preço padrão de '+nome+'?\n\nDe '+fmt(antigo.preco||0)+' para '+fmt(preco)+'.\n\n• Vale para as entregas lançadas daqui pra frente.\n• Entregas já lançadas não mudam.\n• Clientes com preço especial no cadastro continuam com o preço deles.')) return;
+      obj.precoAnterior = antigo.preco||0;
+      obj.precoAlteradoEm = hojeLocalISO();
+    }
+    if(antigo.ativo!==false && !obj.ativo) {
+      if(!confirm('Desativar '+nome+'?\n\nEle sai da Entrega, das Trocas e da Bonificação, mas continua nas entregas antigas e nos relatórios. Dá para ativar de novo quando quiser.')) return;
+    }
+  } else {
+    obj.criadoEm = obj.atualizadoEm; obj.criadoPor = email;
+  }
+  db.ref('produtos/'+k).set(obj).then(function(){
+    toast(antigo ? 'Produto atualizado!' : 'Produto cadastrado!');
+    fecharModalProd();
+  }).catch(function(err){
+    console.error('Erro ao salvar produto:', err);
+    toast('Não consegui salvar o produto. Se o erro for de permissão, as Regras do Firebase precisam liberar "produtos".', 6000);
+  });
+}
+document.getElementById('btn-novo-prod').addEventListener('click', function(){ abrirModalProd(); });
+document.getElementById('btn-mclose-prod').addEventListener('click', fecharModalProd);
+document.getElementById('btn-salvar-prod-cat').addEventListener('click', salvarProdutoCat);
+document.getElementById('lista-produtos').addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-prod-edit]'); if(b) abrirModalProd(b.getAttribute('data-prod-edit'));
+});
+
+prodAplicar(null); // começa com a lista padrão; o Firebase atualiza assim que carregar
+
 var CAT_NOMES = {materia_prima:'Matéria-prima', embalagem:'Embalagem', gas:'Gás', manutencao:'Manutenção', limpeza:'Limpeza', outros:'Outros'};
 var MESES = ['','Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
@@ -1592,6 +1791,14 @@ function carregar() {
       toast('Não consegui ler os Saldos de NF. Se o erro for de permissão, as Regras do Firebase precisam liberar "saldosNF".', 6000);
     });
 
+    // Catálogo de produtos: fora da contagem de carregamento; se falhar, fica a lista padrão
+    db.ref('produtos').on('value', function(snap) {
+      prodAplicar(snap.val());
+    }, function(err) {
+      console.error('Erro ao ler "produtos":', err);
+      toast('Não consegui ler os Produtos (usando a lista padrão). Se o erro for de permissão, as Regras do Firebase precisam liberar "produtos".', 6000);
+    });
+
     db.ref('clientes').on('value', function(snap) {
       D.clientes = snapToArray(snap.val());
       renderClis(); popSelCli(); snAtualizarTela(); pronto(); agendarSyncOp();
@@ -1636,7 +1843,7 @@ function getPreco(cliId, key) {
 // Suco e salada tem preco digitado na hora da entrega (kits variam de preco).
 // Para os demais produtos, usa o preco do cliente/padrao normalmente.
 function precoDoItem(k, cliId) {
-  if(k==='suco' || k==='salada') {
+  if(prodNaHora(k)) {
     var el = document.getElementById('p-'+k);
     var v = el ? parseFloat(el.value) : NaN;
     return isNaN(v) ? 0 : v;
@@ -1658,6 +1865,7 @@ document.querySelectorAll('.tab').forEach(function(t) {
     if(id==='cobrancas') renderCob();
     if(id==='saldos') { popSelCli(); renderSaldos(); }
     if(id==='producao') renderProd();
+    if(id==='produtos') renderProdutos();
     if(id==='dashboard') renderDash();
     if(id==='operacao') opAbrirAba();
     if(id==='financeiro') {
@@ -1789,7 +1997,9 @@ function popSelCli() {
 function abrirModal(idx) {
   editIdx = idx !== undefined ? idx : null;
   document.getElementById('modal-cli-titulo').textContent = editIdx!==null ? 'Editar cliente' : 'Novo cliente';
-  var campos = ['c-cnpj','c-nome','c-fantasia','c-tel','c-end','c-obs','c-seg-outro','c-resp','c-whats','c-email','c-cep','c-num','c-comp','c-bairro','c-cidade','c-uf','c-ref','c-p-bola','c-p-integral','c-p-las250','c-p-las500','c-p-mini','c-p-minimisto','c-p-miniqueijo','c-p-suco','c-p-salada'];
+  var _cliAnt = (editIdx!==null && D.clientes[editIdx]) ? D.clientes[editIdx] : null;
+  renderPrecosCli(_cliAnt && _cliAnt.precos ? Object.keys(_cliAnt.precos) : []);
+  var campos = ['c-cnpj','c-nome','c-fantasia','c-tel','c-end','c-obs','c-seg-outro','c-resp','c-whats','c-email','c-cep','c-num','c-comp','c-bairro','c-cidade','c-uf','c-ref'];
   campos.forEach(function(id) { document.getElementById(id).value = ''; });
   document.getElementById('c-pgto').value = 'prazo';
   document.getElementById('c-seg').value = '';
@@ -1827,8 +2037,9 @@ function abrirModal(idx) {
     }
     document.getElementById('c-origem-info').textContent = [c.cpf?'CPF: '+c.cpf:'', c.dataCadastro?'Cadastrado em '+fdata(c.dataCadastro)+(c.cadastradoPor?' por '+c.cadastradoPor:''):'', c.dataAprovacao?'aprovado em '+fdata(c.dataAprovacao):''].filter(Boolean).join(' · ');
     if(c.precos) {
-      ['bola','integral','las250','las500','mini','minimisto','miniqueijo','suco','salada'].forEach(function(k) {
-        if(c.precos[k]) document.getElementById('c-p-'+k).value = c.precos[k];
+      CLI_PRECO_KEYS.forEach(function(k) {
+        var el = document.getElementById('c-p-'+k);
+        if(el && c.precos[k]) el.value = c.precos[k];
       });
     }
   }
@@ -1899,8 +2110,14 @@ document.getElementById('btn-salvar-cli').addEventListener('click', function() {
     if(!confirm('Já existe cadastro parecido: '+nomesDup+'.\n\nSalvar mesmo assim?')) return;
   }
   var precos = {};
-  ['bola','integral','las250','las500','mini','minimisto','miniqueijo','suco','salada'].forEach(function(k) {
-    var v = parseFloat(document.getElementById('c-p-'+k).value);
+  // preços de produtos que não estão na tela (ex.: produto removido do catálogo) são mantidos
+  if(editIdx!==null && D.clientes[editIdx] && D.clientes[editIdx].precos) {
+    var _pAnt = D.clientes[editIdx].precos;
+    Object.keys(_pAnt).forEach(function(k){ if(CLI_PRECO_KEYS.indexOf(k)<0) precos[k] = _pAnt[k]; });
+  }
+  CLI_PRECO_KEYS.forEach(function(k) {
+    var el = document.getElementById('c-p-'+k);
+    var v = el ? parseFloat(el.value) : NaN;
     if(v) precos[k] = v;
   });
   var cli = {
@@ -2098,37 +2315,39 @@ async function buscarCep() {
 document.getElementById('btn-cep').addEventListener('click', buscarCep);
 
 // ===== ENTREGA =====
-document.querySelectorAll('.qbtn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var key = this.getAttribute('data-key');
-    var op = this.getAttribute('data-op');
-    var prefix = key.startsWith('bola_')||key.startsWith('int_')||key.startsWith('las250_')||key.startsWith('las500_')||/_prod$/.test(key) ? 'p-' : 'q-';
-    var el = document.getElementById(prefix+key);
-    if(!el) return;
-    var v = parseInt(el.value)||0;
-    el.value = Math.max(0, v + (op==='+'?1:-1));
-    if(prefix==='q-') calcResumo();
-    else calcTotsProd();
-  });
+document.addEventListener('click', function(ev) {
+  var btn = ev.target.closest ? ev.target.closest('.qbtn') : null;
+  if(!btn) return;
+  var key = btn.getAttribute('data-key');
+  var op = btn.getAttribute('data-op');
+  var prefix = key.startsWith('bola_')||key.startsWith('int_')||key.startsWith('las250_')||key.startsWith('las500_')||/_prod$/.test(key) ? 'p-' : 'q-';
+  var el = document.getElementById(prefix+key);
+  if(!el) return;
+  var v = parseInt(el.value)||0;
+  el.value = Math.max(0, v + (op==='+'?1:-1));
+  if(prefix==='q-') calcResumo();
+  else calcTotsProd();
 });
 
-document.querySelectorAll('.qinp').forEach(function(inp) {
-  inp.addEventListener('input', function() {
-    if(this.classList.contains('prod-inp')) calcTotsProd();
+document.addEventListener('input', function(ev) {
+  var inp = ev.target;
+  if(!inp || !inp.classList) return;
+  if(inp.classList.contains('qinp')) {
+    if(inp.classList.contains('prod-inp')) calcTotsProd();
     else calcResumo();
-  });
+  } else if(inp.classList.contains('kit-preco')) calcResumo();
 });
 
 function calcResumo() {
   var cliId = parseInt(document.getElementById('e-cli').value)||null;
-  var prods = ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'];
+  var prods = ENT_KEYS.slice();
   var totalUn=0, totalVal=0, trocaVal=0, bonifUn=0, bonifVal=0;
   prods.forEach(function(k) {
     var q = parseInt(document.getElementById('q-'+k).value)||0;
     totalUn += q;
     totalVal += q * precoDoItem(k, cliId);
   });
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500'].forEach(function(k) {
+  ENT_KEYS_TROCA.forEach(function(k) {
     var q = parseInt(document.getElementById('q-t-'+k).value)||0;
     trocaVal += q * (cliId ? getPreco(cliId,k) : PRECO[k]);
   });
@@ -2154,7 +2373,7 @@ function calcResumo() {
 
 document.getElementById('e-cli').addEventListener('change', function() {
   var cliId = parseInt(document.getElementById('e-cli').value)||null;
-  ['suco','salada'].forEach(function(k) {
+  ENT_KEYS.filter(prodNaHora).forEach(function(k) {
     var el = document.getElementById('p-'+k);
     if(el && (!el.value || parseFloat(el.value)===0)) {
       var sugestao = cliId ? getPreco(cliId,k) : 0;
@@ -2162,9 +2381,6 @@ document.getElementById('e-cli').addEventListener('change', function() {
     }
   });
   calcResumo();
-});
-['p-suco','p-salada'].forEach(function(id) {
-  document.getElementById(id).addEventListener('input', calcResumo);
 });
 
 function setupBuscaCliente(buscaId, dropId, selId, incluirTodos) {
@@ -2219,21 +2435,21 @@ document.getElementById('btn-salvar-ent').addEventListener('click', function() {
   if(!cliId) { toast('Selecione o cliente'); return; }
   if(!data) { toast('Informe a data'); return; }
   var prods={}, totalVal=0, trocas={}, trocaVal=0, bonificacao={}, precosUsados={};
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k) {
+  ENT_KEYS.forEach(function(k) {
     var q = parseInt(document.getElementById('q-'+k).value)||0;
     if(q>0) {
       prods[k]=q;
       var preco = precoDoItem(k, parseInt(cliId));
       totalVal += q*preco;
-      if(k==='suco'||k==='salada') precosUsados[k]=preco;
+      precosUsados[k]=preco; // guarda o preço do dia: mudar o preço depois não altera esta entrega
     }
   });
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k) {
+  ENT_KEYS.forEach(function(k) {
     var q = parseInt(document.getElementById('q-bf-'+k).value)||0;
     if(q>0) bonificacao[k]=q;
   });
   if(!Object.keys(prods).length && !Object.keys(bonificacao).length) { toast('Adicione pelo menos um produto'); return; }
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500'].forEach(function(k) {
+  ENT_KEYS_TROCA.forEach(function(k) {
     var q = parseInt(document.getElementById('q-t-'+k).value)||0;
     if(q>0) { trocas[k]=q; trocaVal += q*getPreco(parseInt(cliId),k); }
   });
@@ -2267,10 +2483,7 @@ document.getElementById('btn-salvar-ent').addEventListener('click', function() {
 
 document.getElementById('btn-limpar-ent').addEventListener('click', limparEnt);
 function limparEnt() {
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k){document.getElementById('q-'+k).value=0;});
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500'].forEach(function(k){document.getElementById('q-t-'+k).value=0;});
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k){document.getElementById('q-bf-'+k).value=0;});
-  document.getElementById('p-suco').value=0; document.getElementById('p-salada').value=0;
+  renderFormEntrega([], true);
   document.getElementById('e-resumo').style.display='none';
   document.getElementById('e-bol').value='';
   document.getElementById('e-pgto').value='prazo';
@@ -2300,11 +2513,14 @@ function editarEntrega(key) {
   document.getElementById('e-data').value = e.data;
   document.getElementById('e-bol').value = e.boleto||'';
   document.getElementById('e-pgto').value = e.pagamento||'prazo';
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k){ document.getElementById('q-'+k).value = (e.produtos&&e.produtos[k])||0; });
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500'].forEach(function(k){ document.getElementById('q-t-'+k).value = (e.trocas&&e.trocas[k])||0; });
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k){ document.getElementById('q-bf-'+k).value = (e.bonificacao&&e.bonificacao[k])||0; });
-  document.getElementById('p-suco').value = (e.precosUsados&&e.precosUsados.suco)||0;
-  document.getElementById('p-salada').value = (e.precosUsados&&e.precosUsados.salada)||0;
+  renderFormEntrega(Object.keys(e.produtos||{}).concat(Object.keys(e.trocas||{})).concat(Object.keys(e.bonificacao||{})), true);
+  ENT_KEYS.forEach(function(k){
+    document.getElementById('q-'+k).value = (e.produtos&&e.produtos[k])||0;
+    document.getElementById('q-bf-'+k).value = (e.bonificacao&&e.bonificacao[k])||0;
+    var pEl = document.getElementById('p-'+k);
+    if(pEl) pEl.value = (e.precosUsados&&e.precosUsados[k])||0;
+  });
+  ENT_KEYS_TROCA.forEach(function(k){ document.getElementById('q-t-'+k).value = (e.trocas&&e.trocas[k])||0; });
   calcResumo();
   editEntregaKey = key;
   snAtualizarBoxEntrega();
@@ -2376,8 +2592,8 @@ function snAtualizarBoxEntrega(){
     return;
   }
   var un = 0;
-  ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'].forEach(function(k){ var el=document.getElementById('q-'+k); if(el) un += parseInt(el.value)||0; });
-  if(SN_TROCA_ABATE) ['bola','integral','mini','minimisto','miniqueijo','las250','las500'].forEach(function(k){ var el=document.getElementById('q-t-'+k); if(el) un += parseInt(el.value)||0; });
+  ENT_KEYS.forEach(function(k){ var el=document.getElementById('q-'+k); if(el) un += parseInt(el.value)||0; });
+  if(SN_TROCA_ABATE) ENT_KEYS_TROCA.forEach(function(k){ var el=document.getElementById('q-t-'+k); if(el) un += parseInt(el.value)||0; });
   var fica = s.saldo - un;
   var cor = fica<0 ? 'var(--r)' : (snEstado({saldo:fica, ultima:s.ultima})==='ok' ? 'var(--g)' : '#856404');
   box.innerHTML = '<div class="card" style="margin:0;padding:10px 12px;border:1.5px solid '+cor+'">'+
@@ -3142,9 +3358,9 @@ function renderDash() {
   var totalFat=ents.reduce(function(s,e){return s+e.valorTotal;},0);
   var totalUn=0; ents.forEach(function(e){Object.values(e.produtos||{}).forEach(function(q){totalUn+=q;});});
   var totalTroca=ents.reduce(function(s,e){return s+(e.valorTroca||0);},0);
-  var prodTots={bola:0,integral:0,mini:0,minimisto:0,miniqueijo:0,las250:0,las500:0,suco:0,salada:0};
+  var prodTots={}; prodTodos().forEach(function(p){ prodTots[p.k]=0; });
   ents.forEach(function(e){Object.keys(e.produtos||{}).forEach(function(k){if(prodTots[k]!==undefined)prodTots[k]+=e.produtos[k];});});
-  var prodTrocas={bola:0,integral:0,mini:0,minimisto:0,miniqueijo:0,las250:0,las500:0};
+  var prodTrocas={}; prodTodos().forEach(function(p){ prodTrocas[p.k]=0; });
   var totalUnTroca=0;
   ents.forEach(function(e){if(e.trocas)Object.keys(e.trocas).forEach(function(k){if(prodTrocas[k]!==undefined){prodTrocas[k]+=e.trocas[k];totalUnTroca+=e.trocas[k];}});});
   var pgtoNomes={prazo:'A prazo (mensal)',boleto7:'Boleto 7 dias',vista:'A vista',pix:'PIX',saldo:'Saldo NF'};
@@ -3968,7 +4184,7 @@ function custoProduto(produtoKey) {
 function renderFichas() {
   var el = document.getElementById('lista-fichas'); if(!el) return;
   popFtSabores();
-  var chaves = ['bola','integral','las250','las500','mini','minimisto','miniqueijo','suco','salada'];
+  var chaves = prodTodos().map(function(p){ return p.k; });
   var html = '';
   chaves.forEach(function(k) {
     var fichasDoProduto = D.fichas.filter(function(f){return f.produto===k;});
@@ -5614,7 +5830,7 @@ function gerarProdVendido() {
     var datas = D.producao.map(function(p){ return p.data; }).concat(D.entregas.map(function(e){ return e.data; }));
     var meses = relMeses(periodo, datas);
     var dentro = relNoPeriodo(meses);
-    var CATS = ['bola','integral','las250','las500','mini','minimisto','miniqueijo'];
+    var CATS = prodTodos().filter(function(p){ return p.grupo!=='kit'; }).map(function(p){ return p.k; });
     var cat = {}; CATS.forEach(function(c){ cat[c] = {nome:NOME[c], prod:{}, vend:{}, vals:{}, tProd:0, tVend:0}; });
     var totProd = {}, totVend = {};
     D.producao.forEach(function(p){
@@ -5806,7 +6022,7 @@ document.getElementById('btn-xls-trocas').addEventListener('click', function() {
 });
 
 // ===== TROCAS: FICHA DE UM CLIENTE (comprou x trocou ao longo do tempo) =====
-var TC_PRODS = ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'];
+// TC_PRODS: montada pelo catálogo de produtos (prodAplicar)
 // Lista de clientes para a busca (nome que aparece -> id)
 function tcMapaClientes() {
   var mapa = {}, usados = {};
@@ -6547,7 +6763,7 @@ document.getElementById('btn-xls-ticket').addEventListener('click', function() {
 
 // --- VENDAS MES A MES ---
 var VM_MES_CURTO = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-var VM_PRODS = ['bola','integral','mini','minimisto','miniqueijo','las250','las500','suco','salada'];
+// VM_PRODS: montada pelo catálogo de produtos (prodAplicar)
 function vmYm(ano, mes) { return ano+'-'+String(mes).padStart(2,'0'); }
 function vmLabel(ym) { var p=ym.split('-'); return VM_MES_CURTO[parseInt(p[1])]+'/'+p[0].slice(2); }
 function vmLabelLongo(ym) { var p=ym.split('-'); return MESES[parseInt(p[1])]+'/'+p[0]; }
@@ -7745,8 +7961,7 @@ document.getElementById('btn-sem-pdf').addEventListener('click', semPDF);
 // ===================================================================
 var OP_HIST_TESTE = true;
 var OP_HIST = OP_HIST_TESTE ? 'op_teste' : 'op';
-var OP_PRODS = [['bola','Pão Bola'],['integral','Pão Integral'],['mini','Mini Sanduíche'],['minimisto','Mini Misto'],['miniqueijo','Mini Queijo'],['las250','Lasanha 250g'],['las500','Lasanha 500g'],['suco','Suco de Laranja'],['salada','Salada de Frutas']];
-var OP_PRODS_TROCA = OP_PRODS.filter(function(p){ return p[0]!=='suco' && p[0]!=='salada'; });
+// OP_PRODS e OP_PRODS_TROCA: montadas pelo catálogo de produtos (prodAplicar)
 var OP_FORMAS = [['vista','Dinheiro'],['pix','PIX'],['boleto7','Boleto 7 dias'],['prazo','À prazo']];
 var OP_ENT_NOMES = {will:'Will'};
 

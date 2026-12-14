@@ -205,7 +205,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
   <div class="tab" data-tab="entrega"><span>🚚</span>Entrega</div>
   <div class="tab" data-tab="saldos"><span>📦</span>Saldos NF</div>
   <div class="tab" data-tab="cobrancas"><span>🔔</span>Cobranças</div>
-  <div class="tab" data-tab="caixa"><span>💵</span>Caixa</div>
   <div class="tab" data-tab="producao"><span>🏭</span>Produção</div>
   <div class="tab" data-tab="historico"><span>📋</span>Histórico</div>
   <div class="tab" data-tab="relatorio"><span>📊</span>Relatório</div>
@@ -345,39 +344,6 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f2ed;color:#1a1a1
   <div id="lista-cob"><div class="empty"><div class="ico">🔔</div><p>Nenhum boleto em aberto.</p></div></div>
   <div class="stitle">Boletos pagos</div>
   <div id="lista-pagos"><div class="empty"><div class="ico">✅</div><p>Nenhum pagamento registrado.</p></div></div>
-</div>
-
-<!-- CAIXA -->
-<div class="pnl" id="pnl-caixa">
-  <div class="stitle" style="margin-top:0">Fechamento de caixa</div>
-  <div class="card">
-    <div class="field"><label>Data</label><input type="date" class="inp" id="cx-data"></div>
-    <div class="row2">
-      <div class="field"><label>1º Boleto</label><input type="text" class="inp" id="cx-b1" placeholder="04940"></div>
-      <div class="field"><label>Último Boleto</label><input type="text" class="inp" id="cx-b2" placeholder="04949"></div>
-    </div>
-  </div>
-  <div class="stitle">Vendas</div>
-  <div class="card">
-    <div class="field"><label>À vista (R$)</label><input type="number" class="inp" id="cx-vista" placeholder="0,00"></div>
-    <div class="field"><label>PIX (R$)</label><input type="number" class="inp" id="cx-pix" placeholder="0,00"></div>
-    <div class="field"><label>À prazo (R$)</label><input type="number" class="inp" id="cx-prazo" placeholder="0,00"></div>
-  </div>
-  <div class="stitle">Pgtos anteriores</div>
-  <div class="card"><div id="lista-pgant"></div><button class="btn btn-o btn-sm" id="btn-add-pgant">+ Adicionar</button></div>
-  <div class="stitle">Despesas</div>
-  <div class="card"><div id="lista-desp"></div><button class="btn btn-o btn-sm" id="btn-add-desp">+ Adicionar despesa</button></div>
-  <div class="stitle">Resumo</div>
-  <div class="card">
-    <div class="rg">
-      <div class="rbox"><label>Total recebido</label><b id="cx-r-rec">R$ 0</b></div>
-      <div class="rbox"><label>Despesas</label><b id="cx-r-desp">R$ 0</b></div>
-    </div>
-    <div class="rbox hl" style="padding:12px;text-align:center;border-radius:10px">
-      <label>Saldo líquido</label><b id="cx-r-saldo">R$ 0</b>
-    </div>
-  </div>
-  <button class="btn btn-g" id="btn-salvar-cx">✅ Salvar fechamento</button>
 </div>
 
 <!-- PRODUCAO -->
@@ -1695,7 +1661,6 @@ function carregar() {
 
   var hoje=new Date().toISOString().split('T')[0];
   document.getElementById('e-data').value=hoje;
-  document.getElementById('cx-data').value=hoje;
   document.getElementById('prod-data').value=hoje;
   var agora = new Date();
   var mesAtual = agora.getMonth()+1, anoAtual = agora.getFullYear();
@@ -1725,7 +1690,7 @@ function carregar() {
   }, 12000);
 
   migrarSeNecessario(function() {
-    var pendentes = 11;
+    var pendentes = 10;
     function pronto() { pendentes--; if(pendentes<=0) { clearTimeout(travouTimeout); var el=document.getElementById('loading'); if(el) el.remove(); } }
     function erroLeitura(caminho) {
       return function(err) {
@@ -1815,10 +1780,7 @@ function carregar() {
       snAtualizarTela();
       pronto(); agendarSyncOp();
     }, erroLeitura('entregas'));
-    db.ref('caixas').on('value', function(snap) {
-      D.caixas = snapToArray(snap.val());
-      pronto();
-    }, erroLeitura('caixas'));
+    // A aba Caixa foi retirada (dez/2026). Os registros antigos continuam guardados no banco, em "caixas".
     db.ref('producao').on('value', function(snap) {
       D.producao = snapToArray(snap.val());
       var abaAtiva = document.querySelector('.tab.on');
@@ -2943,55 +2905,6 @@ document.getElementById('btn-baixalote-confirmar').addEventListener('click', fun
   cobSelecionados.clear();
   renderCob();
   toast(qtd+' boleto(s) marcado(s) como pago!');
-});
-
-// ===== CAIXA =====
-['cx-vista','cx-pix','cx-prazo'].forEach(function(id) {
-  document.getElementById(id).addEventListener('input', calcCaixa);
-});
-
-function calcCaixa() {
-  var v = parseFloat(document.getElementById('cx-vista').value)||0;
-  var p = parseFloat(document.getElementById('cx-pix').value)||0;
-  var pr = parseFloat(document.getElementById('cx-prazo').value)||0;
-  var tpg=0; document.querySelectorAll('#lista-pgant input[type="number"]').forEach(function(i){tpg+=parseFloat(i.value)||0;});
-  var td=0; document.querySelectorAll('#lista-desp input[type="number"]').forEach(function(i){td+=parseFloat(i.value)||0;});
-  var rec = v+p+pr+tpg;
-  document.getElementById('cx-r-rec').textContent=fmt(rec);
-  document.getElementById('cx-r-desp').textContent=fmt(td);
-  document.getElementById('cx-r-saldo').textContent=fmt(rec-td);
-}
-
-document.getElementById('btn-add-pgant').addEventListener('click', function() {
-  var d = document.createElement('div');
-  d.style.cssText='display:flex;gap:8px;margin-bottom:8px';
-  d.innerHTML='<input type="text" class="inp" placeholder="Cliente" style="flex:1;font-size:14px"><input type="number" class="inp" placeholder="R$" style="width:100px;font-size:14px"><button style="background:var(--rl);border:none;border-radius:8px;width:36px;color:var(--r);font-size:16px;cursor:pointer;flex-shrink:0">x</button>';
-  d.querySelector('button').addEventListener('click',function(){d.remove();calcCaixa();});
-  d.querySelectorAll('input[type="number"]').forEach(function(i){i.addEventListener('input',calcCaixa);});
-  document.getElementById('lista-pgant').appendChild(d);
-});
-
-document.getElementById('btn-add-desp').addEventListener('click', function() {
-  var d = document.createElement('div');
-  d.style.cssText='display:flex;gap:8px;margin-bottom:8px';
-  d.innerHTML='<input type="text" class="inp" placeholder="Descricao" style="flex:1;font-size:14px"><input type="number" class="inp" placeholder="R$" style="width:100px;font-size:14px"><button style="background:var(--rl);border:none;border-radius:8px;width:36px;color:var(--r);font-size:16px;cursor:pointer;flex-shrink:0">x</button>';
-  d.querySelector('button').addEventListener('click',function(){d.remove();calcCaixa();});
-  d.querySelectorAll('input[type="number"]').forEach(function(i){i.addEventListener('input',calcCaixa);});
-  document.getElementById('lista-desp').appendChild(d);
-});
-
-document.getElementById('btn-salvar-cx').addEventListener('click', function() {
-  var data = document.getElementById('cx-data').value;
-  if(!data) { toast('Informe a data'); return; }
-  var desp=[];
-  document.querySelectorAll('#lista-desp > div').forEach(function(row) {
-    var ins = row.querySelectorAll('input');
-    if(ins[1]&&ins[1].value) desp.push({desc:ins[0].value, valor:parseFloat(ins[1].value)||0});
-  });
-  var cx = {id:Date.now(), data:data, b1:document.getElementById('cx-b1').value, b2:document.getElementById('cx-b2').value, vista:parseFloat(document.getElementById('cx-vista').value)||0, pix:parseFloat(document.getElementById('cx-pix').value)||0, prazo:parseFloat(document.getElementById('cx-prazo').value)||0, despesas:desp};
-  D.caixas.push(cx);
-  salvarRegistro('caixas', cx);
-  toast('Caixa salvo!');
 });
 
 // ===== PRODUCAO =====
